@@ -83,10 +83,13 @@ def resolve_contact_fallback(opportunity_id: str) -> dict:
                         ON cm.contact_id = c.id
                     WHERE c.organization_id = %s
                       AND cm.kind = 'email'
-                      AND cm.provenance IN (
-                          'Official careers portal',
-                          'Institute public portal'
-                      )
+                      AND (
+                        cm.provenance IN (
+                            'Official careers portal',
+                             'Institute public portal'
+                            )
+                        OR cm.provenance = 'Official contact page'
+                    )
                     ORDER BY cm.created_at ASC
                     LIMIT 1
                     """,

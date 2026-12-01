@@ -99,3 +99,28 @@ def test_raises_error_for_missing_opportunity(mock_transaction):
         assert False, "Expected OpportunityNotFoundError"
     except OpportunityNotFoundError:
         pass
+
+
+
+
+@patch("backend.app.services.contact_fallback.transaction")
+def test_uses_official_contact_page_email(mock_transaction):
+    conn, cursor = create_mock_db()
+    mock_transaction.return_value.__enter__.return_value = conn
+
+    opportunity_id = uuid4()
+    organization_id = uuid4()
+    contact_id = uuid4()
+
+    cursor.fetchone.side_effect = [
+        (organization_id,),
+        None,
+        (contact_id, "info@example.com", "Official contact page"),
+    ]
+
+    result = resolve_contact_fallback(str(opportunity_id))
+
+    assert result["status"] == "contact_found"
+    assert result["email"] == "info@example.com"
+    assert result["provenance"] == "Official contact page"
+    assert result["source"] == "official_stored_email"
