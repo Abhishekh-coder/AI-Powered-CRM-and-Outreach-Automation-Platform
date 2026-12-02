@@ -47,6 +47,7 @@ function replayButton() {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 
 describe('FE-28 ErrorTable', () => {
@@ -146,6 +147,7 @@ describe('FE-28 ErrorCenterPage', () => {
   beforeEach(() => {
     localStorage.clear()
     sessionStorage.clear()
+    vi.stubEnv('VITE_USE_MOCKS', 'false')
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url, options = {}) => {
@@ -215,5 +217,107 @@ describe('FE-28 ErrorCenterPage', () => {
     await screen.findByText('job_b')
     fireEvent.click(screen.getByRole('button', { name: 'View details for job job_b' }))
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Replay Job' }).disabled).toBe(true)
+  })
+})
+
+describe('FE-28 mock and fallback behaviour', () => {
+  let errorSpy
+  let warnSpy
+
+  beforeEach(() => {
+    sessionStorage.clear()
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    errorSpy.mockRestore()
+    warnSpy.mockRestore()
+  })
+
+  function expectQuietConsole() {
+    expect(errorSpy).not.toHaveBeenCalled()
+    expect(warnSpy).not.toHaveBeenCalled()
+  }
+
+  it('uses sample data without any request when mock mode is on', async () => {
+    vi.stubEnv('VITE_USE_MOCKS', 'true')
+    const fetchSpy = vi.fn()
+    vi.stubGlobal('fetch', fetchSpy)
+    render(<ErrorCenterPage currentUser={{ role: 'developer' }} />)
+    await screen.findByText('job_sample_01')
+    expect(screen.getByText(/Showing sample data/)).toBeTruthy()
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expectQuietConsole()
+  })
+
+  it('falls back to sample data when the backend is unreachable', async () => {
+    vi.stubEnv('VITE_USE_MOCKS', 'false')
+    const fetchSpy = vi.fn(async () => {
+      throw new TypeError('Failed to fetch')
+    })
+    vi.stubGlobal('fetch', fetchSpy)
+    render(<ErrorCenterPage currentUser={{ role: 'developer' }} />)
+    await screen.findByText('job_sample_01')
+    expect(screen.getByText(/Showing sample data/)).toBeTruthy()
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    expectQuietConsole()
+  })
+
+  it.each([404, 501, 502, 503, 504])('falls back to sample data on HTTP %i', async (status) => {
+    vi.stubEnv('VITE_USE_MOCKS', 'false')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, status, statusText: 'Unavailable', json: async () => ({}) }))
+    )
+    render(<ErrorCenterPage currentUser={{ role: 'developer' }} />)
+    await screen.findByText('job_sample_01')
+    expect(screen.getByText(/Showing sample data/)).toBeTruthy()
+    expectQuietConsole()
+  })
+
+  it('shows an error banner and no sample data on HTTP 403', async () => {
+    vi.stubEnv('VITE_USE_MOCKS', 'false')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: false,
+        status: 403,
+        statusText: 'Forbidden',
+        json: async () => ({ message: 'Forbidden' }),
+      }))
+    )
+    render(<ErrorCenterPage currentUser={{ role: 'developer' }} />)
+    await screen.findByText(/Forbidden/)
+    expect(screen.queryByText('job_sample_01')).toBeNull()
+    expect(screen.queryByText(/Showing sample data/)).toBeNull()
+  })
+
+  it('sends a single request when the page mounts twice under StrictMode', async () => {
+    vi.stubEnv('VITE_USE_MOCKS', 'false')
+    const fetchSpy = vi.fn(async () => {
+      throw new TypeError('Failed to fetch')
+    })
+    vi.stubGlobal('fetch', fetchSpy)
+    render(
+      <React.StrictMode>
+        <ErrorCenterPage currentUser={{ role: 'developer' }} />
+      </React.StrictMode>
+    )
+    await screen.findByText('job_sample_01')
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('replays a sample error without any request', async () => {
+    vi.stubEnv('VITE_USE_MOCKS', 'true')
+    const fetchSpy = vi.fn()
+    vi.stubGlobal('fetch', fetchSpy)
+    render(<ErrorCenterPage currentUser={{ role: 'developer' }} />)
+    await screen.findByText('job_sample_01')
+    fireEvent.click(screen.getByRole('button', { name: 'View details for job job_sample_01' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Replay Job' }))
+    await screen.findByText('Replay queued for job job_sample_01.')
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expectQuietConsole()
   })
 })

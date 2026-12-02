@@ -20,11 +20,14 @@ import { can } from '../../utils/roles'
  *  - The API has no endpoint for resolution notes, so notes live in the page
  *    state for the current session only.
  *  - The browser only ever shows the redacted fields the backend returns.
- *  - Mock mode: VITE_USE_MOCKS=true, or the backend being unreachable, serves
- *    the sample records below so the page can be built and demoed offline.
+ *  - Mock mode: VITE_USE_MOCKS=true, or the backend being unavailable (network
+ *    error, HTTP 404, 501, 502, 503, 504), serves the sample records below so the page
+ *    can be built and demoed offline. Other errors (401, 403, 500) are not hidden.
  */
 
-const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true'
+const mocksEnabled = () => import.meta.env.VITE_USE_MOCKS === 'true'
+
+const UNAVAILABLE_STATUSES = new Set([404, 501, 502, 503, 504])
 
 /* ----------------------------------------------------------------------------
  * Constants
@@ -262,20 +265,34 @@ async function mockReplay(id) {
  * API calls (always through our own backend)
  * ------------------------------------------------------------------------- */
 
-async function fetchErrors() {
-  if (USE_MOCKS) {
-    return { items: (await mockList()).map(normalizeError), usedMock: true }
-  }
-  try {
-    const data = await apiClient('/error_center')
-    const list = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : []
-    return { items: list.map(normalizeError), usedMock: false }
-  } catch (err) {
-    if (err?.status === 0) {
-      return { items: (await mockList()).map(normalizeError), usedMock: true }
+// Only "backend not there" errors fall back to sample data; auth and server errors still surface.
+function isBackendUnavailable(err) {
+  return err?.code === 'NETWORK_ERROR' || UNAVAILABLE_STATUSES.has(err?.status)
+}
+
+async function loadErrors() {
+  if (!mocksEnabled()) {
+    try {
+      const data = await apiClient('/error_center')
+      const list = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : []
+      return { items: list.map(normalizeError), usedMock: false }
+    } catch (err) {
+      if (!isBackendUnavailable(err)) throw err
     }
-    throw err
   }
+  return { items: (await mockList()).map(normalizeError), usedMock: true }
+}
+
+// Concurrent loads (e.g. React StrictMode mounting twice) share one request.
+let pendingLoad = null
+
+function fetchErrors() {
+  if (!pendingLoad) {
+    pendingLoad = loadErrors().finally(() => {
+      pendingLoad = null
+    })
+  }
+  return pendingLoad
 }
 
 async function replayJob(id, usedMock) {
