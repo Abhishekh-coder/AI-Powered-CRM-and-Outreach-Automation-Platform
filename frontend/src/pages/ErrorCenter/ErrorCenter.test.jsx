@@ -264,7 +264,7 @@ describe('FE-28 mock and fallback behaviour', () => {
     expectQuietConsole()
   })
 
-  it.each([404, 502, 503, 504])('falls back to sample data on HTTP %i', async (status) => {
+  it.each([404, 501, 502, 503, 504])('falls back to sample data on HTTP %i', async (status) => {
     vi.stubEnv('VITE_USE_MOCKS', 'false')
     vi.stubGlobal(
       'fetch',

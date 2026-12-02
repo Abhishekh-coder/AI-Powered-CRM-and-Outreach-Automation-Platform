@@ -21,7 +21,7 @@ import { can } from '../../utils/roles'
  *    state for the current session only.
  *  - The browser only ever shows the redacted fields the backend returns.
  *  - Mock mode: VITE_USE_MOCKS=true, or the backend being unavailable (network
- *    error, HTTP 404, 502, 503, 504), serves the sample records below so the page
+ *    error, HTTP 404, 501, 502, 503, 504), serves the sample records below so the page
  *    can be built and demoed offline. Other errors (401, 403, 500) are not hidden.
  */
 
