@@ -6,29 +6,9 @@ import { Spinner, EmptyState, ErrorBanner } from '../../components/feedback/Spin
 import { apiClient } from '../../api/client'
 import { can } from '../../utils/roles'
 
-/**
- * Automation Error Center page (FE-28).
- *
- * Lists failures reported by n8n workflows and scraper workers so an engineer
- * can inspect them and replay the ones that are safe to retry.
- *
- *   GET  /error_center              -> list of error records (admin, developer)
- *   POST /error_center/{id}/replay  -> queue a retry; 409 if not replayable
- *
- * Notes for reviewers:
- *  - /error_center is not in contracts/openapi.yaml yet (contract change request pending).
- *  - The API has no endpoint for resolution notes, so notes live in the page
- *    state for the current session only.
- *  - The browser only ever shows the redacted fields the backend returns.
- *  - Mock mode: VITE_USE_MOCKS=true, or the backend being unreachable, serves
- *    the sample records below so the page can be built and demoed offline.
- */
+const mocksEnabled = () => import.meta.env.VITE_USE_MOCKS === 'true'
 
-const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true'
-
-/* ----------------------------------------------------------------------------
- * Constants
- * ------------------------------------------------------------------------- */
+const UNAVAILABLE_STATUSES = new Set([404, 501, 502, 503, 504])
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All statuses' },
@@ -37,7 +17,6 @@ const STATUS_OPTIONS = [
   { value: 'resolved', label: 'Resolved' },
 ]
 
-// Categories from docs/error-playbook.md plus the name the backend uses for rejections.
 const KNOWN_CATEGORIES = [
   'temporary_network',
   'rate_limit',
@@ -51,10 +30,8 @@ const KNOWN_CATEGORIES = [
   'permanent_provider_rejection',
 ]
 
-// Dispatch failures: never replay without reconciling with the provider first.
 const SEND_CATEGORIES = new Set(['send_timeout', 'provider_rejection', 'permanent_provider_rejection'])
 
-// Marked "Replay Eligible: No" in the playbook (the send categories above are included).
 const NON_REPLAYABLE_CATEGORIES = new Set([...SEND_CATEGORIES, 'invalid_input', 'source_layout_changed'])
 
 const TABLE_HEADERS = [
@@ -92,10 +69,6 @@ const PAGE_CSS = `
 }
 `
 
-/* ----------------------------------------------------------------------------
- * Helpers
- * ------------------------------------------------------------------------- */
-
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function display(value) {
@@ -120,7 +93,6 @@ function statusVariant(status) {
   return 'warning'
 }
 
-/** Returns why Replay must be disabled, or null when replaying is allowed. */
 function replayBlockReason(error, canReplay) {
   if (!canReplay) return 'Your role is not allowed to replay jobs.'
   if (SEND_CATEGORIES.has(error.category)) {
@@ -136,7 +108,6 @@ function replayBlockReason(error, canReplay) {
 
 const NOTES_STORAGE_KEY = 'error_center_notes'
 
-// The API cannot store resolution notes yet, so they are kept for the browser session.
 function readStoredNotes() {
   try {
     const parsed = JSON.parse(sessionStorage.getItem(NOTES_STORAGE_KEY) || '{}')
@@ -150,11 +121,10 @@ function writeStoredNotes(notes) {
   try {
     sessionStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes))
   } catch {
-    // Storage can be unavailable (private mode); the note then lasts until the page reloads.
+    return
   }
 }
 
-/** Accepts the backend record shape and tolerates missing optional fields. */
 function normalizeError(raw) {
   const retryCount = Number(raw.retry_count)
   return {
@@ -174,10 +144,6 @@ function normalizeError(raw) {
     ai_suggestion: raw.ai_suggestion ?? null,
   }
 }
-
-/* ----------------------------------------------------------------------------
- * Mock data (offline mode)
- * ------------------------------------------------------------------------- */
 
 const MOCK_ERRORS = [
   {
@@ -258,34 +224,38 @@ async function mockReplay(id) {
   return { status: 'replay_queued', error_id: id }
 }
 
-/* ----------------------------------------------------------------------------
- * API calls (always through our own backend)
- * ------------------------------------------------------------------------- */
+function isBackendUnavailable(err) {
+  return err?.code === 'NETWORK_ERROR' || UNAVAILABLE_STATUSES.has(err?.status)
+}
 
-async function fetchErrors() {
-  if (USE_MOCKS) {
-    return { items: (await mockList()).map(normalizeError), usedMock: true }
-  }
-  try {
-    const data = await apiClient('/error_center')
-    const list = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : []
-    return { items: list.map(normalizeError), usedMock: false }
-  } catch (err) {
-    if (err?.status === 0) {
-      return { items: (await mockList()).map(normalizeError), usedMock: true }
+async function loadErrors() {
+  if (!mocksEnabled()) {
+    try {
+      const data = await apiClient('/error_center')
+      const list = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : []
+      return { items: list.map(normalizeError), usedMock: false }
+    } catch (err) {
+      if (!isBackendUnavailable(err)) throw err
     }
-    throw err
   }
+  return { items: (await mockList()).map(normalizeError), usedMock: true }
+}
+
+let pendingLoad = null
+
+function fetchErrors() {
+  if (!pendingLoad) {
+    pendingLoad = loadErrors().finally(() => {
+      pendingLoad = null
+    })
+  }
+  return pendingLoad
 }
 
 async function replayJob(id, usedMock) {
   if (usedMock) return mockReplay(id)
   return apiClient(`/error_center/${encodeURIComponent(id)}/replay`, { method: 'POST' })
 }
-
-/* ----------------------------------------------------------------------------
- * Table
- * ------------------------------------------------------------------------- */
 
 export function ErrorTable({ errors = [], selectedId = null, onSelect = () => {} }) {
   return (
@@ -320,10 +290,6 @@ export function ErrorTable({ errors = [], selectedId = null, onSelect = () => {}
     </Table>
   )
 }
-
-/* ----------------------------------------------------------------------------
- * Slide-over detail panel
- * ------------------------------------------------------------------------- */
 
 function DetailRow({ label, children }) {
   return (
@@ -519,10 +485,6 @@ export function ErrorDetailPanel({
     </>
   )
 }
-
-/* ----------------------------------------------------------------------------
- * Page
- * ------------------------------------------------------------------------- */
 
 export default function ErrorCenterPage({ currentUser }) {
   const role = currentUser?.role
