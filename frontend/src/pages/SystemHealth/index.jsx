@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/Button'
 import { Spinner } from '../../components/feedback/Spinner'
 import { apiClient } from '../../api/client'
 import { listLeads } from '../../api/leads'
+import SourceHealth from './SourceHealth'
 
 const REFRESH_INTERVAL = 30000
 
@@ -231,6 +232,10 @@ export default function SystemHealthPage() {
           ))}
         </div>
       )}
+
+      <div style={{ marginTop: '32px' }}>
+        <SourceHealth onRefresh={fetchHealth} />
+      </div>
     </div>
   )
 }
