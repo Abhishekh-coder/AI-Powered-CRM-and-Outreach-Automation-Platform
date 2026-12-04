@@ -1,8 +1,10 @@
-import React, { useState, useCallback } from 'react'
+import React, { useState, useCallback, useEffect } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Input, Select } from '../../components/ui/Input'
 import { Badge, Table } from '../../components/ui/Badge'
 import { Modal } from '../../components/ui/Modal'
+import { Spinner, ErrorBanner } from '../../components/feedback/Spinner'
+import { listUsers } from '../../api/users'
 import { ROLES, can } from '../../utils/roles'
 
 /**
@@ -13,9 +15,11 @@ import { ROLES, can } from '../../utils/roles'
  * - Create user form (modal) with validation.
  * - An admin cannot deactivate their own account.
  *
- * NOTE: contracts/openapi.yaml has no /users endpoints yet, so data lives in
- * local state seeded from MOCK_USERS. Swap the handlers for apiClient calls
- * once the backend contract exists.
+ * The list is loaded through src/api/users.js using the same mock / fallback
+ * pattern as the Error Center: VITE_USE_MOCKS=true (or the backend being
+ * unavailable) shows sample data with a banner. contracts/openapi.yaml has no
+ * /users endpoints yet, so create / role / active changes stay in local state.
+ * Swap those handlers for apiClient calls once the backend contract exists.
  */
 
 const ROLE_OPTIONS = [
@@ -23,13 +27,6 @@ const ROLE_OPTIONS = [
   { value: ROLES.RESEARCHER, label: 'Researcher' },
   { value: ROLES.CAMPAIGN_MANAGER, label: 'Campaign Manager' },
   { value: ROLES.DEVELOPER, label: 'Developer' },
-]
-
-const MOCK_USERS = [
-  { id: 'u-1', name: 'Admin User', email: 'admin@example.com', role: ROLES.ADMIN, is_active: true },
-  { id: 'u-2', name: 'Riya Researcher', email: 'researcher@example.com', role: ROLES.RESEARCHER, is_active: true },
-  { id: 'u-3', name: 'Carl Campaign', email: 'campaign@example.com', role: ROLES.CAMPAIGN_MANAGER, is_active: true },
-  { id: 'u-4', name: 'Dev Developer', email: 'developer@example.com', role: ROLES.DEVELOPER, is_active: false },
 ]
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -88,7 +85,11 @@ const EMPTY_FORM = { name: '', email: '', role: ROLES.RESEARCHER }
 
 export default function UsersPage({ currentUser }) {
   const me = currentUser || getStoredUser()
-  const [users, setUsers] = useState(MOCK_USERS)
+  const allowed = can(me?.role, 'manage_users')
+  const [users, setUsers] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
+  const [usingMock, setUsingMock] = useState(false)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState({})
@@ -96,7 +97,27 @@ export default function UsersPage({ currentUser }) {
 
   const closeCreate = useCallback(() => setIsCreateOpen(false), [])
 
-  if (!can(me?.role, 'manage_users')) {
+  const load = useCallback(async () => {
+    setLoading(true)
+    setLoadError(null)
+    try {
+      const result = await listUsers()
+      setUsingMock(result.usedMock)
+      setUsers(result.items)
+    } catch (err) {
+      setLoadError(err?.message || 'Could not load users.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  // Only admins load data; everyone else gets the 403 page without any request.
+  useEffect(() => {
+    if (allowed) load()
+    else setLoading(false)
+  }, [allowed, load])
+
+  if (!allowed) {
     return <NoAccess />
   }
 
@@ -190,6 +211,29 @@ export default function UsersPage({ currentUser }) {
         </div>
       )}
 
+      {usingMock && (
+        <div
+          role="status"
+          style={{
+            marginBottom: '12px',
+            padding: '10px 14px',
+            borderRadius: 'var(--radius-md)',
+            fontSize: '13px',
+            backgroundColor: 'var(--color-primary-light)',
+            color: 'var(--color-primary)',
+          }}
+        >
+          Showing sample data because mock mode is on or the backend could not be reached.
+        </div>
+      )}
+
+      {loadError && <ErrorBanner message={loadError} onRetry={load} />}
+
+      {loading ? (
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '48px' }}>
+          <Spinner />
+        </div>
+      ) : (
       <Table headers={['Name', 'Email', 'Role', 'Status', 'Active']}>
         {users.map((user) => {
           const self = isSelf(user)
@@ -229,6 +273,7 @@ export default function UsersPage({ currentUser }) {
           )
         })}
       </Table>
+      )}
 
       <Modal isOpen={isCreateOpen} onClose={closeCreate} title="Create User">
         <form onSubmit={handleCreate} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
