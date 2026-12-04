@@ -420,5 +420,5 @@ Colors, score bands, and radii are defined in `src/styles/tokens.css`:
 - Table of team members with name, email, role dropdown (`admin`, `researcher`, `campaign_manager`, `developer`), status badge and an active/inactive switch.
 - "Create User" opens a modal form. It validates a required name, a valid email and a unique email.
 - An admin cannot deactivate their own account: their switch is disabled, with a tooltip.
-- Uses local mock data, because `contracts/openapi.yaml` has no `/users` endpoints yet. Replace the handlers with `apiClient` calls once the backend contract exists.
+- - Loads the list from `GET /users` through `src/api/users.js`, using the same `VITE_USE_MOCKS` / fallback pattern as the Error Center. With `VITE_USE_MOCKS=true`, or when the backend is unavailable (network error, HTTP 404/501/502/503/504), it shows sample data from `src/mocks/sampleUsers.js` with a visible banner. 401/403/500 are shown as errors. Create / role / active changes stay in local state because `contracts/openapi.yaml` has no `/users` endpoints yet; replace those handlers with `apiClient` calls once the contract exists.
 - Props: `currentUser` (falls back to `auth_user` in localStorage).
