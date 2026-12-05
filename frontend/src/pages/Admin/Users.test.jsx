@@ -115,10 +115,11 @@ describe('FE-30 Users & Roles existing behaviour still works', () => {
     await screen.findByText('Riya Researcher')
 
     fireEvent.change(screen.getByLabelText('Role for Riya Researcher'), { target: { value: 'developer' } })
+    await screen.findByText('Role updated.')
     expect(screen.getByLabelText('Role for Riya Researcher').value).toBe('developer')
 
     fireEvent.click(screen.getByRole('switch', { name: 'Deactivate Carl Campaign' }))
-    expect(screen.getByText('Carl Campaign deactivated.')).toBeTruthy()
+    await screen.findByText('Carl Campaign deactivated.')
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
@@ -126,5 +127,108 @@ describe('FE-30 Users & Roles existing behaviour still works', () => {
     render(<UsersPage currentUser={ADMIN} />)
     await screen.findByText('Riya Researcher')
     expect(screen.getByRole('switch', { name: 'Deactivate Admin User' }).disabled).toBe(true)
+  })
+})
+
+describe('FE-30 Users & Roles backend writes', () => {
+  beforeEach(() => vi.stubEnv('VITE_USE_MOCKS', 'false'))
+
+  function backend(extra = () => null) {
+    return vi.fn(async (url, options = {}) => {
+      const custom = extra(url, options)
+      if (custom) return custom
+      const method = options.method || 'GET'
+      if (method === 'GET') return jsonResponse(API_USERS)
+      const body = JSON.parse(options.body)
+      if (method === 'POST') return jsonResponse({ id: 'api-9', is_active: true, ...body }, 201)
+      const id = String(url).split('/users/')[1]
+      const base = API_USERS.find((u) => u.id === id)
+      return jsonResponse({ ...base, ...body })
+    })
+  }
+
+  it('creates a user with POST /users', async () => {
+    const fetchSpy = backend()
+    vi.stubGlobal('fetch', fetchSpy)
+    render(<UsersPage currentUser={ADMIN} />)
+    await screen.findByText('Real Researcher')
+
+    fireEvent.click(screen.getByText('+ Create User'))
+    const [nameInput, emailInput] = screen.getAllByRole('textbox')
+    fireEvent.change(nameInput, { target: { value: 'New Person' } })
+    fireEvent.change(emailInput, { target: { value: 'new@example.com' } })
+    fireEvent.click(screen.getByText('Create'))
+
+    await screen.findByText('Created New Person.')
+    const post = fetchSpy.mock.calls.find(([, o]) => o?.method === 'POST')
+    expect(String(post[0])).toMatch(/\/users$/)
+    expect(JSON.parse(post[1].body)).toEqual({ name: 'New Person', email: 'new@example.com', role: 'researcher' })
+    expect(screen.getByText('new@example.com')).toBeTruthy()
+  })
+
+  it('shows the duplicate-email error when the server answers 409', async () => {
+    vi.stubGlobal(
+      'fetch',
+      backend((url, o) => (o.method === 'POST' ? jsonResponse({ message: 'exists' }, 409) : null)),
+    )
+    render(<UsersPage currentUser={ADMIN} />)
+    await screen.findByText('Real Researcher')
+    fireEvent.click(screen.getByText('+ Create User'))
+    const [nameInput, emailInput] = screen.getAllByRole('textbox')
+    fireEvent.change(nameInput, { target: { value: 'Someone' } })
+    fireEvent.change(emailInput, { target: { value: 'taken@example.com' } })
+    fireEvent.click(screen.getByText('Create'))
+    await screen.findByText('A user with this email already exists')
+  })
+
+  it('changes a role with PATCH /users/{id}', async () => {
+    const fetchSpy = backend()
+    vi.stubGlobal('fetch', fetchSpy)
+    render(<UsersPage currentUser={ADMIN} />)
+    await screen.findByText('Real Researcher')
+
+    fireEvent.change(screen.getByLabelText('Role for Real Researcher'), { target: { value: 'developer' } })
+    await screen.findByText('Role updated.')
+    const patch = fetchSpy.mock.calls.find(([, o]) => o?.method === 'PATCH')
+    expect(String(patch[0])).toMatch(/\/users\/api-2$/)
+    expect(JSON.parse(patch[1].body)).toEqual({ role: 'developer' })
+  })
+
+  it('deactivates a user with PATCH and keeps the list unchanged when the server fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      backend((url, o) =>
+        o.method === 'PATCH' ? jsonResponse({ message: 'Server exploded' }, 500) : null,
+      ),
+    )
+    render(<UsersPage currentUser={ADMIN} />)
+    await screen.findByText('Real Researcher')
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Deactivate Real Researcher' }))
+    await screen.findByText('Server exploded')
+    expect(screen.getByRole('switch', { name: 'Deactivate Real Researcher' })).toBeTruthy()
+  })
+
+  it('never sends a request to deactivate your own account', async () => {
+    const fetchSpy = backend()
+    vi.stubGlobal('fetch', fetchSpy)
+    render(<UsersPage currentUser={{ ...ADMIN, id: 'x', email: 'ADMIN@example.com' }} />)
+    await screen.findByText('Real Admin')
+    expect(screen.getByRole('switch', { name: 'Deactivate Real Admin' }).disabled).toBe(true)
+    expect(fetchSpy.mock.calls.every(([, o]) => !o?.method || o.method === 'GET')).toBe(true)
+  })
+
+  it('keeps changes local while the page is showing sample data (backend unavailable)', async () => {
+    const fetchSpy = vi.fn(async () => {
+      throw new TypeError('Failed to fetch')
+    })
+    vi.stubGlobal('fetch', fetchSpy)
+    render(<UsersPage currentUser={ADMIN} />)
+    await screen.findByText('Riya Researcher')
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+
+    fireEvent.change(screen.getByLabelText('Role for Riya Researcher'), { target: { value: 'developer' } })
+    await screen.findByText('Role updated.')
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
   })
 })
