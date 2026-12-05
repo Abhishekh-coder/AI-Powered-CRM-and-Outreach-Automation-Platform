@@ -14,11 +14,13 @@ import { can } from '../../utils/roles'
  *
  *   GET  /error_center              -> list of error records (admin, developer)
  *   POST /error_center/{id}/replay  -> queue a retry; 409 if not replayable
+ *   PATCH /error_center/{id}        -> save resolution_notes and/or status (open | resolved)
  *
  * Notes for reviewers:
  *  - /error_center is not in contracts/openapi.yaml yet (contract change request pending).
- *  - The API has no endpoint for resolution notes, so notes live in the page
- *    state for the current session only.
+ *  - Resolution notes and status changes are saved with PATCH /error_center/{id}.
+ *    The backend does not have it yet; the proposed contract is in the PR notes.
+ *    If the server cannot save, the page says so and keeps the text in the box.
  *  - The browser only ever shows the redacted fields the backend returns.
  *  - Mock mode: VITE_USE_MOCKS=true, or the backend being unavailable (network
  *    error, HTTP 404, 501, 502, 503, 504), serves the sample records below so the page
@@ -137,24 +139,18 @@ function replayBlockReason(error, canReplay) {
   return null
 }
 
-const NOTES_STORAGE_KEY = 'error_center_notes'
-
-// The API cannot store resolution notes yet, so they are kept for the browser session.
-function readStoredNotes() {
-  try {
-    const parsed = JSON.parse(sessionStorage.getItem(NOTES_STORAGE_KEY) || '{}')
-    return parsed && typeof parsed === 'object' ? parsed : {}
-  } catch {
-    return {}
-  }
+function statusAction(error) {
+  if (error.status === 'resolved') return { label: 'Reopen', status: 'open' }
+  if (error.status === 'retrying') return null
+  return { label: 'Mark resolved', status: 'resolved' }
 }
 
-function writeStoredNotes(notes) {
-  try {
-    sessionStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes))
-  } catch {
-    // Storage can be unavailable (private mode); the note then lasts until the page reloads.
+function saveFailureMessage(err) {
+  if (err?.code === 'NETWORK_ERROR') return 'Could not reach the server. Your changes were not saved.'
+  if ([404, 405, 501].includes(err?.status)) {
+    return 'The server could not save this change (PATCH /error_center/{id} may not be available yet). Your changes were not saved.'
   }
+  return err?.message || 'The change could not be saved.'
 }
 
 /** Accepts the backend record shape and tolerates missing optional fields. */
@@ -175,6 +171,7 @@ function normalizeError(raw) {
     stack_trace: raw.redacted_stack_trace ?? raw.redacted_message ?? null,
     payload_snapshot: raw.payload_snapshot ?? null,
     ai_suggestion: raw.ai_suggestion ?? null,
+    resolution_notes: raw.resolution_notes ?? '',
   }
 }
 
@@ -236,6 +233,7 @@ const MOCK_ERRORS = [
     redacted_message: 'Draft failed schema validation: missing field "subject"',
     payload_snapshot: { lead_id: 'lead_0988', prompt_version: 'v3' },
     ai_suggestion: 'The model skipped the subject line. The retry prompt fixed it.',
+    resolution_notes: 'Retry prompt now includes the subject line.',
   },
 ]
 
@@ -295,9 +293,29 @@ function fetchErrors() {
   return pendingLoad
 }
 
+async function mockSave(id, payload) {
+  await sleep(300)
+  const record = mockStore.find((item) => item.id === id)
+  if (!record) throw { status: 404, code: 'NOT_FOUND', message: 'Error record not found' }
+  if (payload.status && record.status === 'retrying') {
+    throw { status: 409, code: 'RETRY_IN_PROGRESS', message: 'Status cannot change while a retry is in progress.' }
+  }
+  if (payload.status) record.status = payload.status
+  if (payload.resolution_notes !== undefined) record.resolution_notes = payload.resolution_notes
+  return { ...record }
+}
+
 async function replayJob(id, usedMock) {
   if (usedMock) return mockReplay(id)
   return apiClient(`/error_center/${encodeURIComponent(id)}/replay`, { method: 'POST' })
+}
+
+async function saveResolution(id, payload, usedMock) {
+  if (usedMock) return mockSave(id, payload)
+  return apiClient(`/error_center/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
 }
 
 /* ----------------------------------------------------------------------------
@@ -368,21 +386,19 @@ export function ErrorDetailPanel({
   isReplaying = false,
   canReplay = true,
   feedback = null,
-  savedNote = '',
-  onSaveNote = () => {},
+  onSave = () => {},
+  isSaving = false,
+  saveFeedback = null,
+  isMock = false,
 }) {
   const panelRef = useRef(null)
+  const savedNote = error?.resolution_notes || ''
   const [draft, setDraft] = useState(savedNote)
-  const [noteSaved, setNoteSaved] = useState(false)
   const errorId = error?.id
 
   useEffect(() => {
     setDraft(savedNote)
   }, [errorId, savedNote])
-
-  useEffect(() => {
-    setNoteSaved(false)
-  }, [errorId])
 
   useEffect(() => {
     if (!isOpen) return undefined
@@ -397,6 +413,8 @@ export function ErrorDetailPanel({
   if (!isOpen || !error) return null
 
   const blockReason = replayBlockReason(error, canReplay)
+  const notesChanged = draft.trim() !== savedNote
+  const action = statusAction(error)
   const payloadText = error.payload_snapshot ? JSON.stringify(error.payload_snapshot, null, 2) : '—'
 
   return (
@@ -478,28 +496,50 @@ export function ErrorDetailPanel({
             aria-label="Resolution notes"
             placeholder="What was the cause and how was it fixed?"
             value={draft}
-            onChange={(event) => {
-              setDraft(event.target.value)
-              setNoteSaved(false)
-            }}
+            onChange={(event) => setDraft(event.target.value)}
           />
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginTop: '8px' }}>
-            <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-              Notes are kept in this browser session until the API supports saving them.
-            </span>
+          <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '8px' }}>
+            {isMock
+              ? 'Sample data mode: changes are kept in memory until the page reloads.'
+              : 'Notes and status changes are saved to the server.'}
+          </p>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
             <Button
               variant="secondary"
-              onClick={() => {
-                onSaveNote(error.id, draft.trim())
-                setNoteSaved(true)
+              disabled={isSaving || !notesChanged}
+              onClick={() => onSave(error.id, { resolution_notes: draft.trim() })}
+            >
+              {isSaving ? 'Saving...' : 'Save note'}
+            </Button>
+            {action && (
+              <Button
+                variant="secondary"
+                disabled={isSaving}
+                onClick={() => {
+                  const payload = { status: action.status }
+                  if (notesChanged) payload.resolution_notes = draft.trim()
+                  onSave(error.id, payload)
+                }}
+              >
+                {action.label}
+              </Button>
+            )}
+          </div>
+          {!action && (
+            <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '8px' }}>
+              The status can be changed after the retry finishes.
+            </p>
+          )}
+          {saveFeedback && (
+            <p
+              role={saveFeedback.type === 'error' ? 'alert' : 'status'}
+              style={{
+                marginTop: '8px',
+                fontSize: '13px',
+                color: saveFeedback.type === 'error' ? 'var(--color-score-low)' : 'var(--color-score-high)',
               }}
             >
-              Save note
-            </Button>
-          </div>
-          {noteSaved && (
-            <p role="status" style={{ marginTop: '8px', fontSize: '13px', color: 'var(--color-score-high)' }}>
-              Note saved.
+              {saveFeedback.message}
             </p>
           )}
         </PanelSection>
@@ -555,7 +595,8 @@ export default function ErrorCenterPage({ currentUser }) {
   const [selectedId, setSelectedId] = useState(null)
   const [replayingId, setReplayingId] = useState(null)
   const [feedback, setFeedback] = useState(null)
-  const [notes, setNotes] = useState(readStoredNotes)
+  const [savingId, setSavingId] = useState(null)
+  const [saveFeedback, setSaveFeedback] = useState(null)
   const usingMockRef = useRef(false)
 
   const load = useCallback(async () => {
@@ -599,6 +640,7 @@ export default function ErrorCenterPage({ currentUser }) {
 
   const openError = useCallback((id) => {
     setFeedback(null)
+    setSaveFeedback(null)
     setSelectedId(id)
   }, [])
 
@@ -618,12 +660,31 @@ export default function ErrorCenterPage({ currentUser }) {
     }
   }, [])
 
-  const handleSaveNote = useCallback((id, text) => {
-    setNotes((prev) => {
-      const next = { ...prev, [id]: text }
-      writeStoredNotes(next)
-      return next
-    })
+  const handleSave = useCallback(async (id, payload) => {
+    setSavingId(id)
+    setSaveFeedback(null)
+    try {
+      const result = await saveResolution(id, payload, usingMockRef.current)
+      setErrors((prev) =>
+        prev.map((e) =>
+          e.id === id
+            ? {
+                ...e,
+                status: result?.status ?? payload.status ?? e.status,
+                resolution_notes: result?.resolution_notes ?? payload.resolution_notes ?? e.resolution_notes,
+              }
+            : e
+        )
+      )
+      let message = 'Note saved.'
+      if (payload.status === 'resolved') message = 'Marked as resolved.'
+      if (payload.status === 'open') message = 'Reopened.'
+      setSaveFeedback({ type: 'success', message })
+    } catch (err) {
+      setSaveFeedback({ type: 'error', message: saveFailureMessage(err) })
+    } finally {
+      setSavingId(null)
+    }
   }, [])
 
   if (!allowed) {
@@ -733,8 +794,10 @@ export default function ErrorCenterPage({ currentUser }) {
         isReplaying={replayingId === selectedError?.id}
         canReplay={canReplay}
         feedback={feedback}
-        savedNote={notes[selectedError?.id] || ''}
-        onSaveNote={handleSaveNote}
+        onSave={handleSave}
+        isSaving={savingId === selectedError?.id}
+        saveFeedback={saveFeedback}
+        isMock={usingMock}
       />
     </div>
   )
