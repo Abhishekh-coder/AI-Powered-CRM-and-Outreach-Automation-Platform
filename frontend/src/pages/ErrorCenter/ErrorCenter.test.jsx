@@ -24,6 +24,7 @@ const RECORDS = [
     id: 'err_003', workflow: 'draft_generation', job_id: 'job_c', correlation_id: 'corr_c',
     failed_step: 'fact_check', category: 'ai_output_invalid', status: 'resolved', retry_count: 1,
     next_retry_at: null, owner: 'ai', replay_eligible: true, redacted_message: 'Schema invalid',
+    resolution_notes: 'Fixed by retry',
   },
 ]
 
@@ -125,13 +126,51 @@ describe('FE-28 ErrorDetailPanel', () => {
     expect(replayButton().disabled).toBe(true)
   })
 
-  it('saves the trimmed note and confirms it', () => {
-    const onSaveNote = vi.fn()
-    renderPanel(panelError(), { onSaveNote })
+  it('shows the saved resolution note and keeps Save note disabled until it changes', () => {
+    renderPanel(panelError({ resolution_notes: 'Raised backoff' }))
+    expect(screen.getByLabelText('Resolution notes').value).toBe('Raised backoff')
+    expect(screen.getByRole('button', { name: 'Save note' }).disabled).toBe(true)
+    fireEvent.change(screen.getByLabelText('Resolution notes'), { target: { value: 'Raised backoff to 30s' } })
+    expect(screen.getByRole('button', { name: 'Save note' }).disabled).toBe(false)
+  })
+
+  it('sends the trimmed note when Save note is clicked', () => {
+    const onSave = vi.fn()
+    renderPanel(panelError(), { onSave })
     fireEvent.change(screen.getByLabelText('Resolution notes'), { target: { value: '  Fixed backoff  ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save note' }))
-    expect(onSaveNote).toHaveBeenCalledWith('err_x', 'Fixed backoff')
-    expect(screen.getByText('Note saved.')).toBeTruthy()
+    expect(onSave).toHaveBeenCalledWith('err_x', { resolution_notes: 'Fixed backoff' })
+  })
+
+  it('marks an open error resolved and adds the note only when it changed', () => {
+    const onSave = vi.fn()
+    renderPanel(panelError(), { onSave })
+    fireEvent.click(screen.getByRole('button', { name: 'Mark resolved' }))
+    expect(onSave).toHaveBeenLastCalledWith('err_x', { status: 'resolved' })
+    fireEvent.change(screen.getByLabelText('Resolution notes'), { target: { value: 'Done' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Mark resolved' }))
+    expect(onSave).toHaveBeenLastCalledWith('err_x', { status: 'resolved', resolution_notes: 'Done' })
+  })
+
+  it('offers Reopen for a resolved error', () => {
+    const onSave = vi.fn()
+    renderPanel(panelError({ status: 'resolved' }), { onSave })
+    fireEvent.click(screen.getByRole('button', { name: 'Reopen' }))
+    expect(onSave).toHaveBeenCalledWith('err_x', { status: 'open' })
+  })
+
+  it('offers no status change while a retry is in progress', () => {
+    renderPanel(panelError({ status: 'retrying' }))
+    expect(screen.queryByRole('button', { name: 'Mark resolved' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Reopen' })).toBeNull()
+    expect(screen.getByText('The status can be changed after the retry finishes.')).toBeTruthy()
+  })
+
+  it('shows the save result and disables the buttons while saving', () => {
+    renderPanel(panelError(), { saveFeedback: { type: 'error', message: 'Could not save.' }, isSaving: true })
+    expect(screen.getByRole('alert').textContent).toContain('Could not save.')
+    expect(screen.getByRole('button', { name: 'Saving...' }).disabled).toBe(true)
+    expect(screen.getByRole('button', { name: 'Mark resolved' }).disabled).toBe(true)
   })
 
   it('passes the error to onReplay when clicked', () => {
@@ -199,17 +238,6 @@ describe('FE-28 ErrorCenterPage', () => {
     await waitFor(() => expect(screen.getByText('Replay queued for job job_a.')).toBeTruthy())
     const call = fetch.mock.calls.find(([url]) => String(url).endsWith('/error_center/err_001/replay'))
     expect(call[1].method).toBe('POST')
-  })
-
-  it('keeps a saved note when the panel is reopened', async () => {
-    render(<ErrorCenterPage currentUser={{ role: 'developer' }} />)
-    await screen.findByText('job_a')
-    fireEvent.click(screen.getByRole('button', { name: 'View details for job job_a' }))
-    fireEvent.change(screen.getByLabelText('Resolution notes'), { target: { value: 'Check backoff' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save note' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Close error details' }))
-    fireEvent.click(screen.getByRole('button', { name: 'View details for job job_a' }))
-    expect(screen.getByLabelText('Resolution notes').value).toBe('Check backoff')
   })
 
   it('keeps Replay disabled for a send timeout in the slide-over', async () => {
@@ -308,6 +336,21 @@ describe('FE-28 mock and fallback behaviour', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1)
   })
 
+  it('saves notes and status in sample data mode without any request', async () => {
+    vi.stubEnv('VITE_USE_MOCKS', 'true')
+    const fetchSpy = vi.fn()
+    vi.stubGlobal('fetch', fetchSpy)
+    render(<ErrorCenterPage currentUser={{ role: 'developer' }} />)
+    await screen.findByText('job_sample_05')
+    fireEvent.click(screen.getByRole('button', { name: 'View details for job job_sample_05' }))
+    fireEvent.change(screen.getByLabelText('Resolution notes'), { target: { value: 'Selector updated' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Mark resolved' }))
+    await screen.findByText('Marked as resolved.')
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reopen' })).toBeTruthy()
+    expect(fetchSpy).not.toHaveBeenCalled()
+    expectQuietConsole()
+  })
+
   it('replays a sample error without any request', async () => {
     vi.stubEnv('VITE_USE_MOCKS', 'true')
     const fetchSpy = vi.fn()
@@ -319,5 +362,103 @@ describe('FE-28 mock and fallback behaviour', () => {
     await screen.findByText('Replay queued for job job_sample_01.')
     expect(fetchSpy).not.toHaveBeenCalled()
     expectQuietConsole()
+  })
+})
+
+describe('FE-28 resolution persistence', () => {
+  let patchResponder
+
+  beforeEach(() => {
+    sessionStorage.clear()
+    vi.stubEnv('VITE_USE_MOCKS', 'false')
+    patchResponder = (body) => ({ ok: true, status: 200, json: async () => ({ ...RECORDS[0], ...body }) })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url, options = {}) => {
+        if (options.method === 'PATCH') return patchResponder(JSON.parse(options.body))
+        return { ok: true, status: 200, json: async () => RECORDS }
+      })
+    )
+  })
+
+  function patchCalls() {
+    return fetch.mock.calls.filter(([, options]) => options?.method === 'PATCH')
+  }
+
+  async function openFirstError() {
+    render(<ErrorCenterPage currentUser={{ role: 'developer' }} />)
+    await screen.findByText('job_a')
+    fireEvent.click(screen.getByRole('button', { name: 'View details for job job_a' }))
+  }
+
+  it('shows a resolution note that came from the server', async () => {
+    render(<ErrorCenterPage currentUser={{ role: 'developer' }} />)
+    await screen.findByText('job_c')
+    fireEvent.click(screen.getByRole('button', { name: 'View details for job job_c' }))
+    expect(screen.getByLabelText('Resolution notes').value).toBe('Fixed by retry')
+  })
+
+  it('saves a note to the server and shows it after reopening', async () => {
+    await openFirstError()
+    fireEvent.change(screen.getByLabelText('Resolution notes'), { target: { value: 'Check backoff' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }))
+    await screen.findByText('Note saved.')
+
+    const [url, options] = patchCalls()[0]
+    expect(String(url)).toMatch(/\/error_center\/err_001$/)
+    expect(JSON.parse(options.body)).toEqual({ resolution_notes: 'Check backoff' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close error details' }))
+    fireEvent.click(screen.getByRole('button', { name: 'View details for job job_a' }))
+    expect(screen.getByLabelText('Resolution notes').value).toBe('Check backoff')
+    expect(sessionStorage.getItem('error_center_notes')).toBeNull()
+  })
+
+  it('marks an error resolved on the server and updates the panel', async () => {
+    await openFirstError()
+    fireEvent.click(screen.getByRole('button', { name: 'Mark resolved' }))
+    await screen.findByText('Marked as resolved.')
+
+    expect(JSON.parse(patchCalls()[0][1].body)).toEqual({ status: 'resolved' })
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('button', { name: 'Reopen' })).toBeTruthy()
+    expect(within(dialog).getByRole('button', { name: 'Replay Job' }).disabled).toBe(true)
+  })
+
+  it('keeps the text and explains when the server cannot save (404)', async () => {
+    patchResponder = () => ({
+      ok: false,
+      status: 404,
+      statusText: 'Not Found',
+      json: async () => ({ message: 'Not Found' }),
+    })
+    await openFirstError()
+    fireEvent.change(screen.getByLabelText('Resolution notes'), { target: { value: 'Unsaved text' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }))
+    await screen.findByText(/may not be available yet/)
+    expect(screen.getByLabelText('Resolution notes').value).toBe('Unsaved text')
+  })
+
+  it('shows the server message when the change is refused (409)', async () => {
+    patchResponder = () => ({
+      ok: false,
+      status: 409,
+      statusText: 'Conflict',
+      json: async () => ({ message: 'Status cannot change while a retry is in progress.' }),
+    })
+    await openFirstError()
+    fireEvent.click(screen.getByRole('button', { name: 'Mark resolved' }))
+    await screen.findByText(/Status cannot change while a retry is in progress/)
+  })
+
+  it('reports a network failure without losing the text', async () => {
+    patchResponder = () => {
+      throw new TypeError('Failed to fetch')
+    }
+    await openFirstError()
+    fireEvent.change(screen.getByLabelText('Resolution notes'), { target: { value: 'Keep me' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }))
+    await screen.findByText(/Could not reach the server/)
+    expect(screen.getByLabelText('Resolution notes').value).toBe('Keep me')
   })
 })
