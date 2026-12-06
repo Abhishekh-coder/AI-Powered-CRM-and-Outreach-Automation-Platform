@@ -4,7 +4,7 @@ import { Input, Select } from '../../components/ui/Input'
 import { Badge, Table } from '../../components/ui/Badge'
 import { Modal } from '../../components/ui/Modal'
 import { Spinner, ErrorBanner } from '../../components/feedback/Spinner'
-import { listUsers } from '../../api/users'
+import { listUsers, createUser, updateUser } from '../../api/users'
 import { ROLES, can } from '../../utils/roles'
 
 /**
@@ -15,11 +15,11 @@ import { ROLES, can } from '../../utils/roles'
  * - Create user form (modal) with validation.
  * - An admin cannot deactivate their own account.
  *
- * The list is loaded through src/api/users.js using the same mock / fallback
- * pattern as the Error Center: VITE_USE_MOCKS=true (or the backend being
- * unavailable) shows sample data with a banner. contracts/openapi.yaml has no
- * /users endpoints yet, so create / role / active changes stay in local state.
- * Swap those handlers for apiClient calls once the backend contract exists.
+ * Everything goes through src/api/users.js: the list (GET /users), creating a
+ * user (POST /users) and role / active changes (PATCH /users/{id}). It uses the
+ * same mock / fallback pattern as the Error Center: VITE_USE_MOCKS=true (or the
+ * backend being unavailable) shows sample data with a banner, and changes then
+ * stay local. With a real backend, every write error is shown to the admin.
  */
 
 const ROLE_OPTIONS = [
@@ -94,6 +94,8 @@ export default function UsersPage({ currentUser }) {
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState({})
   const [notice, setNotice] = useState(null)
+  const [pendingId, setPendingId] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
 
   const closeCreate = useCallback(() => setIsCreateOpen(false), [])
 
@@ -122,7 +124,10 @@ export default function UsersPage({ currentUser }) {
   }
 
   function isSelf(user) {
-    return Boolean(me) && (user.id === me.id || user.email === me.email)
+    if (!me) return false
+    const sameEmail =
+      Boolean(me.email) && user.email.trim().toLowerCase() === String(me.email).trim().toLowerCase()
+    return user.id === me.id || sameEmail
   }
 
   function openCreate() {
@@ -142,36 +147,60 @@ export default function UsersPage({ currentUser }) {
     return next
   }
 
-  function handleCreate(e) {
+  async function handleCreate(e) {
     e.preventDefault()
     const found = validate()
     setErrors(found)
     if (Object.keys(found).length > 0) return
 
-    const newUser = {
-      id: `u-${Date.now()}`,
-      name: form.name.trim(),
-      email: form.email.trim(),
-      role: form.role,
-      is_active: true,
+    setSubmitting(true)
+    try {
+      const created = await createUser(
+        { name: form.name.trim(), email: form.email.trim(), role: form.role },
+        { mock: usingMock },
+      )
+      setUsers((prev) => [...prev, created])
+      setNotice({ type: 'success', text: `Created ${created.name}.` })
+      setIsCreateOpen(false)
+    } catch (err) {
+      if (err?.status === 409) {
+        setErrors({ email: 'A user with this email already exists' })
+      } else {
+        setErrors({ form: err?.message || 'Could not create user.' })
+      }
+    } finally {
+      setSubmitting(false)
     }
-    setUsers((prev) => [...prev, newUser])
-    setNotice(`Created ${newUser.name}.`)
-    setIsCreateOpen(false)
   }
 
-  function handleRoleChange(userId, role) {
-    setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, role } : u)))
-    setNotice('Role updated.')
+  async function applyUpdate(user, patch, successText) {
+    setPendingId(user.id)
+    try {
+      const updated = await updateUser(user.id, patch, { mock: usingMock })
+      setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, ...updated } : u)))
+      setNotice({ type: 'success', text: successText })
+    } catch (err) {
+      setNotice({ type: 'error', text: err?.message || 'Could not update user.' })
+    } finally {
+      setPendingId(null)
+    }
+  }
+
+  function handleRoleChange(user, role) {
+    if (role === user.role) return
+    applyUpdate(user, { role }, 'Role updated.')
   }
 
   function handleToggleActive(user) {
     if (isSelf(user) && user.is_active) {
-      setNotice('You cannot deactivate your own account.')
+      setNotice({ type: 'error', text: 'You cannot deactivate your own account.' })
       return
     }
-    setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, is_active: !u.is_active } : u)))
-    setNotice(`${user.name} ${user.is_active ? 'deactivated' : 'activated'}.`)
+    applyUpdate(
+      user,
+      { is_active: !user.is_active },
+      `${user.name} ${user.is_active ? 'deactivated' : 'activated'}.`,
+    )
   }
 
   return (
@@ -197,17 +226,18 @@ export default function UsersPage({ currentUser }) {
 
       {notice && (
         <div
-          role="status"
+          role={notice.type === 'error' ? 'alert' : 'status'}
           style={{
             marginBottom: '12px',
             padding: '8px 12px',
             borderRadius: 'var(--radius-md)',
-            backgroundColor: 'var(--color-primary-light)',
-            color: 'var(--color-primary)',
+            backgroundColor:
+              notice.type === 'error' ? 'var(--color-score-low-bg)' : 'var(--color-primary-light)',
+            color: notice.type === 'error' ? 'var(--color-score-low)' : 'var(--color-primary)',
             fontSize: '13px',
           }}
         >
-          {notice}
+          {notice.text}
         </div>
       )}
 
@@ -253,7 +283,8 @@ export default function UsersPage({ currentUser }) {
                   aria-label={`Role for ${user.name}`}
                   value={user.role}
                   options={ROLE_OPTIONS}
-                  onChange={(e) => handleRoleChange(user.id, e.target.value)}
+                  disabled={pendingId === user.id}
+                  onChange={(e) => handleRoleChange(user, e.target.value)}
                 />
               </td>
               <td style={{ padding: '12px 16px' }}>
@@ -264,7 +295,7 @@ export default function UsersPage({ currentUser }) {
               <td style={{ padding: '12px 16px' }}>
                 <ActiveSwitch
                   checked={user.is_active}
-                  disabled={self && user.is_active}
+                  disabled={(self && user.is_active) || pendingId === user.id}
                   label={`${user.is_active ? 'Deactivate' : 'Activate'} ${user.name}`}
                   onChange={() => handleToggleActive(user)}
                 />
@@ -296,11 +327,18 @@ export default function UsersPage({ currentUser }) {
             options={ROLE_OPTIONS}
             onChange={(e) => setForm({ ...form, role: e.target.value })}
           />
+          {errors.form && (
+            <div role="alert" style={{ color: 'var(--color-danger)', fontSize: '13px' }}>
+              {errors.form}
+            </div>
+          )}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
             <Button variant="secondary" onClick={closeCreate}>
               Cancel
             </Button>
-            <Button type="submit">Create</Button>
+            <Button type="submit" isLoading={submitting}>
+              Create
+            </Button>
           </div>
         </form>
       </Modal>
