@@ -1,7 +1,7 @@
 # Remaining Tasks Master Sheet (For Interns & Captain)
 
 > **AI-Powered Lead Intelligence, CRM & Outreach Automation Platform**  
-> *Filtered task sheet containing **only the remaining 80 tasks** ready to be assigned to interns. Each ticket includes exact file targets, step-by-step instructions, out-of-scope boundaries, and reviewer acceptance criteria.*
+> *Filtered task sheet containing **93 tracked tickets** (87 active remaining tasks + 6 deprecated/out-of-scope) ready to be assigned to interns. Each ticket includes exact file targets, step-by-step instructions, out-of-scope boundaries, and reviewer acceptance criteria.*
 
 ---
 
@@ -248,7 +248,7 @@
 
 ### FE-21. Campaign Audience Review List
 - **Domain**: Frontend
-- **Assigned to**: TBD
+- **Assigned to**: DEPRECATED / OUT OF SCOPE (Removed per management walkthrough)
 - **Files**: `frontend/src/pages/CampaignManager/Audience.jsx`
 - **Label**: `frontend`
 - **Size**: M (Medium ~2-3 days)
@@ -269,7 +269,7 @@
 
 ### FE-22. AI Draft Review & Editor Screen
 - **Domain**: Frontend
-- **Assigned to**: TBD
+- **Assigned to**: DEPRECATED / OUT OF SCOPE (Removed per management walkthrough)
 - **Files**: `frontend/src/pages/CampaignManager/DraftEditor.jsx`
 - **Label**: `frontend`
 - **Size**: L (Large ~1 week)
@@ -290,7 +290,7 @@
 
 ### FE-23. Campaign Approval Screen
 - **Domain**: Frontend
-- **Assigned to**: TBD
+- **Assigned to**: DEPRECATED / OUT OF SCOPE (Removed per management walkthrough)
 - **Files**: `frontend/src/pages/CampaignManager/Approval.jsx`
 - **Label**: `frontend`
 - **Size**: M (Medium ~2-3 days)
@@ -312,7 +312,7 @@
 
 ### FE-24. Dispatch Send, Schedule & Pause Controls
 - **Domain**: Frontend
-- **Assigned to**: TBD
+- **Assigned to**: DEPRECATED / OUT OF SCOPE (Removed per management walkthrough)
 - **Files**: `frontend/src/pages/CampaignManager/Controls.jsx`
 - **Label**: `frontend`
 - **Size**: S (Small ~1 day)
@@ -332,7 +332,7 @@
 
 ### FE-25. Campaign Outcomes Dashboard
 - **Domain**: Frontend
-- **Assigned to**: TBD
+- **Assigned to**: DEPRECATED / OUT OF SCOPE (Removed per management walkthrough)
 - **Files**: `frontend/src/pages/CampaignManager/Outcomes.jsx`
 - **Label**: `frontend`
 - **Size**: M (Medium ~2-3 days)
@@ -515,6 +515,137 @@
 
 #### Acceptance Criteria
 - [ ] A new team member can execute the full discovery-to-outreach workflow relying solely on this guide.
+
+---
+
+### FE-36. Prominent Apply URL & Quick-Claim Action on Job Leads Table
+- **Domain**: Frontend
+- **Assigned to**: TBD
+- **Files**: `frontend/src/pages/LeadPipeline/LeadTable.jsx`, `frontend/src/pages/LeadPipeline/LeadDetailDrawer.jsx`
+- **Label**: `frontend`
+- **Size**: S (Small ~1 day)
+- **Needs**: `FE-09`, `FE-11`, `BE-17`
+
+#### What to build
+- Add a direct, prominent **"Apply ↗"** button/link column in `LeadTable.jsx` opening `source_url` in a new tab (`target="_blank" rel="noreferrer"`).
+- Add a **"Claim"** action button directly on each unclaimed row in `LeadTable.jsx` that calls `POST /leads/{id}/claim` and updates row state without a full page reload.
+- Show a `"Claimed"` badge or disable the button if `assigned_to` is already set.
+
+#### Out of Scope
+- Do not implement Admin team-member search assignment (covered in `FE-37`).
+
+#### Acceptance Criteria
+- [ ] Clicking **"Apply ↗"** opens the external job posting safely in a new tab.
+- [ ] Clicking **"Claim"** on an unclaimed lead assigns it to the current user and updates the UI immediately.
+
+---
+
+### FE-37. Admin Team-Member Search & Lead Assignment Modal
+- **Domain**: Frontend
+- **Assigned to**: TBD
+- **Files**: `frontend/src/pages/LeadPipeline/AssignLeadModal.jsx`, `frontend/src/pages/LeadPipeline/LeadTable.jsx`, `frontend/src/api/leads.js`
+- **Label**: `frontend`
+- **Size**: M (Medium ~2-3 days)
+- **Needs**: `FE-08`, `FE-09`, `BE-63`
+
+#### What to build
+- Render an **"Assign"** button on lead rows visible **only** to `admin` role (`roles.js` guard).
+- Clicking **"Assign"** opens `AssignLeadModal.jsx` with a searchable dropdown of active team members fetched from `GET /users?search=...`.
+- Selecting a team member and confirming calls `POST /leads/{id}/assign` and updates `assigned_to` in the table.
+
+#### Out of Scope
+- Do not build user creation or role editing (covered in `FE-30`).
+
+#### Acceptance Criteria
+- [ ] Non-admin users never see the **"Assign"** button.
+- [ ] Searching a team member by name filters the dropdown and assigns the lead to their **My Leads** workspace.
+
+---
+
+### FE-38. Dedicated Hackathons Page (Location & Event Dates)
+- **Domain**: Frontend
+- **Assigned to**: TBD
+- **Files**: `frontend/src/pages/Hackathons/index.jsx`, `frontend/src/App.jsx`, `frontend/src/components/layout/Sidebar.jsx`
+- **Label**: `frontend`
+- **Size**: M (Medium ~2-3 days)
+- **Needs**: `FE-03`, `FE-04`, `BE-61`
+
+#### What to build
+- Add `/hackathons` route in `App.jsx` and navigation link in `Sidebar.jsx`.
+- Display scraped hackathons in a filterable table/card view with **Title**, **Organizer**, **Location** (City / Online), **Event Date / Schedule**, **Registration Deadline**, and **Apply URL**.
+- Support filtering by location (Online vs. In-Person) and upcoming dates.
+
+#### Out of Scope
+- Do not build hackathon scraping logic (covered in `BE-30`, `BE-61`).
+
+#### Acceptance Criteria
+- [ ] `/hackathons` renders location, start/end dates, and registration deadline cleanly without `undefined` or `null`.
+- [ ] Location and upcoming-date filters update the displayed list accurately.
+
+---
+
+### FE-39. Dedicated HR Contacts Directory Page
+- **Domain**: Frontend
+- **Assigned to**: TBD
+- **Files**: `frontend/src/pages/HRContacts/index.jsx`, `frontend/src/api/contacts.js`, `frontend/src/App.jsx`, `frontend/src/components/layout/Sidebar.jsx`
+- **Label**: `frontend`
+- **Size**: M (Medium ~2-3 days)
+- **Needs**: `FE-03`, `FE-04`, `BE-62`
+
+#### What to build
+- Add `/hr-contacts` route in `App.jsx` and navigation link in `Sidebar.jsx`.
+- Display verified HR/recruiter contacts accumulated from enrichment: **Name**, **Role/Title**, **Company**, **Verified Email** (with verification badge), **Phone Number**, **LinkedIn URL**, and **Last Verified Date**.
+- Support search by company/name/email and filter by verification status (`valid`, `risky`, `all`).
+
+#### Out of Scope
+- Do not build bulk email sending or standalone outreach campaigns.
+
+#### Acceptance Criteria
+- [ ] Search and verification status filters query `GET /api/v1/contacts` and paginate cleanly.
+- [ ] LinkedIn URLs open safely in a new tab (`target="_blank" rel="noreferrer"`).
+
+---
+
+### FE-40. Built-In Contact Enrichment Panel inside My Leads
+- **Domain**: Frontend
+- **Assigned to**: TBD
+- **Files**: `frontend/src/pages/MyLeads/index.jsx`, `frontend/src/pages/MyLeads/EnrichContactPanel.jsx`
+- **Label**: `frontend`
+- **Size**: M (Medium ~2-3 days)
+- **Needs**: `FE-14` (PR #25), `FE-17`, `BE-39`
+
+#### What to build
+- Inside a claimed/assigned lead in **My Leads**, provide an inline **"Find HR Contact"** button/panel.
+- Allow choosing ContactOut or Snov.io, display estimated credit cost, and trigger `POST /leads/{id}/enrich` without leaving **My Leads**.
+- Display returned verified email, phone number, and LinkedIn profile directly on the lead card/drawer.
+
+#### Out of Scope
+- Do not modify the standalone `EnrichmentQueue` page (`FE-16`).
+
+#### Acceptance Criteria
+- [ ] Enriching a lead inside **My Leads** shows credit confirmation, calls `POST /leads/{id}/enrich`, and renders the returned contact details inline.
+
+---
+
+### FE-41. Admin API Keys & Scraper Army Management UI
+- **Domain**: Frontend
+- **Assigned to**: TBD
+- **Files**: `frontend/src/pages/Admin/Settings.jsx`, `frontend/src/pages/Admin/Sources.jsx`, `frontend/src/App.jsx`
+- **Label**: `frontend`
+- **Size**: M (Medium ~2-3 days)
+- **Needs**: `FE-08`, `FE-31`, `BE-66`
+
+#### What to build
+- Strictly restricted to `admin` role (redirects non-admins).
+- **API Keys tab:** Masked display (`sk-...xxxx`) for ContactOut, Snov.io, Hunter/Verifier, and Gemini keys with update/rotate form.
+- **Scraper Army tab:** Toggle active/paused state for each scraper source, view concurrency/schedule settings, and trigger manual test runs.
+
+#### Out of Scope
+- Never display or log full unmasked API secrets in browser state or console.
+
+#### Acceptance Criteria
+- [ ] Non-admin roles are redirected away from `/admin/settings`.
+- [ ] Key updates call `PUT /api/v1/admin/settings/keys` and show masked confirmation.
 
 ---
 
@@ -713,7 +844,7 @@
 | **BE-28** | WorkIndia | `automation/scrapers/sources/workindia.py` | M |
 | **BE-29** | Shine Freshers | `automation/scrapers/sources/shine.py` | M |
 | **BE-30** | Hackathons (Devpost/Unstop) | `automation/scrapers/sources/hackathons.py` | M |
-| **BE-31** | College TPO Public Directories | `automation/scrapers/sources/college_tpo.py` | M |
+| **BE-31** | ~~College TPO Public Directories~~ *(DEPRECATED / OUT OF SCOPE — Removed per management walkthrough)* | `automation/scrapers/sources/college_tpo.py` | M |
 | **BE-32** | Startup Portals (Workatastartup) | `automation/scrapers/sources/startups.py` | M |
 
 #### What to build for each scraper
@@ -1256,6 +1387,128 @@
 
 ---
 
+### BE-61. Hackathon Location & Event Date Schema + API Support
+- **Domain**: Backend Core & Database
+- **Assigned to**: TBD
+- **Files**: `database/migrations/009_hackathon_fields.sql`, `backend/app/repositories/leads_repo.py`, `backend/app/api/v1/leads.py`
+- **Label**: `backend-core`, `database`
+- **Size**: M (Medium ~2-3 days)
+- **Needs**: `BE-06`, `BE-15`, `BE-16`
+
+#### What to build
+- Add `event_location TEXT`, `event_start_date TIMESTAMPTZ`, `event_end_date TIMESTAMPTZ`, and `registration_deadline TIMESTAMPTZ` columns to `opportunities`.
+- Update `GET /leads` and `POST /webhooks/scraper-ingest` to accept, store, and return these fields for `opportunity_type = 'hackathon'`.
+
+#### Out of Scope
+- Do not build the frontend Hackathons UI (covered in `FE-38`).
+
+#### Acceptance Criteria
+- [ ] Migration `009_hackathon_fields.sql` applies cleanly via `run_migrations.py`.
+- [ ] `GET /leads?opportunity_type=hackathon` returns location and date fields.
+
+---
+
+### BE-62. HR Contacts Directory API (`GET /contacts`)
+- **Domain**: Backend Core
+- **Assigned to**: TBD
+- **Files**: `backend/app/api/v1/contacts.py`, `backend/app/repositories/contacts_repo.py`, `backend/app/main.py`
+- **Label**: `backend-core`
+- **Size**: M (Medium ~2-3 days)
+- **Needs**: `BE-06`, `BE-39`
+
+#### What to build
+- Implement `GET /api/v1/contacts` with pagination (`page`, `page_size`), search (`search` by name/company/email), and filter (`verification_status`).
+- Return enriched contacts linked to organizations/opportunities with deduplication by email, protected by `get_current_user`.
+
+#### Out of Scope
+- Do not expose unauthenticated contact endpoints.
+
+#### Acceptance Criteria
+- [ ] `GET /api/v1/contacts` returns paginated, deduplicated HR contacts using parameterised raw SQL (`%s`).
+
+---
+
+### BE-63. Admin Team-Member Search & Lead Assignment Endpoint
+- **Domain**: Backend Core
+- **Assigned to**: TBD
+- **Files**: `backend/app/api/v1/leads.py`, `backend/app/api/v1/users.py`
+- **Label**: `backend-core`
+- **Size**: M (Medium ~2-3 days)
+- **Needs**: `BE-14`, `BE-17`
+
+#### What to build
+- `GET /api/v1/users?search=<name>` returning active team members (`id`, `full_name`, `email`, `role`) for Admin assignment dropdowns.
+- `POST /api/v1/leads/{id}/assign` (restricted to `admin` role) accepting `{ "user_id": "<uuid>" }`, updating `assigned_to`, and writing an immutable audit log entry.
+
+#### Out of Scope
+- Do not modify self-claim logic in `POST /leads/{id}/claim`.
+
+#### Acceptance Criteria
+- [ ] Non-admin callers to `POST /leads/{id}/assign` receive `403 Forbidden`.
+- [ ] Assignment updates `assigned_to` and records an `audit_logs` entry.
+
+---
+
+### BE-64. Scraper: WorkIndia
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/workindia.py`, `automation/scrapers/registry.py`
+- **Label**: `automation`
+- **Size**: M (Medium ~2-3 days)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` (`automation/scrapers/base.py`) and register `workindia` in `registry.py`.
+- Extract fresher/entry-level job listings (title, company, location, salary, experience, `source_url`) and normalize via `normalizer.py`.
+
+#### Out of Scope
+- Do not bypass CAPTCHAs or anti-bot walls.
+
+#### Acceptance Criteria
+- [ ] Scraper returns normalized records matching `contracts/openapi.yaml` ingest schema.
+
+---
+
+### BE-65. Scraper Army Scaling & Concurrent Worker Pool (50–60+ Sources)
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/runner.py`, `backend/app/core/config.py`
+- **Label**: `automation`
+- **Size**: L (Large ~1 week)
+- **Needs**: `BE-21`, `BE-34`
+
+#### What to build
+- Refactor `runner.py` to support configurable worker pool concurrency (`MAX_SCRAPER_CONCURRENCY`, supporting 50–60+ parallel sources) with per-domain rate limiting and circuit-breaker quarantine on repeated 403/429s.
+- Emit structured batch metrics (sources run, records ingested, failures) to `/webhooks/scraper-ingest`.
+
+#### Out of Scope
+- Do not implement individual site parsers here.
+
+#### Acceptance Criteria
+- [ ] Runner executes multiple sources concurrently within configured limits and quarantines failing domains cleanly.
+
+---
+
+### BE-66. Admin API Key Management & RBAC-Protected Settings Endpoint
+- **Domain**: Backend Core
+- **Assigned to**: TBD
+- **Files**: `backend/app/api/v1/admin_settings.py`, `backend/app/main.py`
+- **Label**: `backend-core`
+- **Size**: M (Medium ~2-3 days)
+- **Needs**: `BE-14`, `BE-19`
+
+#### What to build
+- `GET /api/v1/admin/settings/keys` and `PUT /api/v1/admin/settings/keys` strictly restricted to `admin` role.
+- Return masked last-4 characters only (never raw secrets) and log key rotation events to `audit_logs`.
+
+#### Out of Scope
+- Do not expose keys to `researcher`, `campaign_manager`, or `developer` roles.
+
+#### Acceptance Criteria
+- [ ] Non-admin requests return `403 Forbidden`; responses never contain unmasked secret values.
+
+---
+
 # 3. AI Team Remaining Tickets (`ai/`)
 
 ---
@@ -1484,3 +1737,23 @@
 
 #### Acceptance Criteria
 - [x] Every file in `ai/prompts/` is documented.
+
+---
+
+### AI-23. Hackathon Date & Location Extractor
+- **Domain**: AI
+- **Assigned to**: TBD
+- **Files**: `ai/extraction/hackathon_parser.py`, `ai/evals/test_hackathon_parser.py`
+- **Label**: `ai`
+- **Size**: M (Medium ~2-3 days)
+- **Needs**: `AI-02`, `AI-05`
+
+#### What to build
+- Extract structured `event_location` (city or `"Online"`), `event_start_date`, `event_end_date`, and `registration_deadline` (ISO-8601) from raw scraped hackathon descriptions.
+- Use deterministic regex/dateutil rules first with Gemini Flash fallback for unstructured text, plus unit tests in `test_hackathon_parser.py`.
+
+#### Out of Scope
+- Do not scrape hackathon pages directly (handled by `BE-30`).
+
+#### Acceptance Criteria
+- [ ] Unit tests in `test_hackathon_parser.py` pass for online, in-person, and multi-day date formats.
