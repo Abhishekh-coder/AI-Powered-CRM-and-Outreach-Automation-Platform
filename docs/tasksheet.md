@@ -37,11 +37,11 @@ Every new intern starts with at least one **Size S** warm-up task to guarantee a
 | **FE-18** | Enrichment history panel | S | `src/pages/EnrichmentQueue/History.jsx` | FE-16 |
 | **FE-19** | Verify Email button and status chips | S | `src/components/verification/` | FE-04 |
 | **FE-20** | Credit usage meter widget | S | `src/components/credits/` | FE-04 |
-| **FE-21** | Campaign Manager: audience review list | M | `src/pages/CampaignManager/Audience.jsx` | FE-09 |
-| **FE-22** | Draft review and edit screen | L | `src/pages/CampaignManager/DraftEditor.jsx` | FE-21 |
-| **FE-23** | Approval screen with final checklist summary | M | `src/pages/CampaignManager/Approval.jsx` | FE-22 |
-| **FE-24** | Send, schedule and pause controls | S | `src/pages/CampaignManager/Controls.jsx` | FE-23 |
-| **FE-25** | Campaign outcomes (delivered, replied, bounced) | M | `src/pages/CampaignManager/Outcomes.jsx` | FE-21 |
+| **FE-21** | ~~Campaign Manager: audience review list~~ *(DEPRECATED — Standalone Outreach Cut)* | M | `src/pages/CampaignManager/Audience.jsx` | FE-09 |
+| **FE-22** | ~~Draft review and edit screen~~ *(DEPRECATED — Standalone Outreach Cut)* | L | `src/pages/CampaignManager/DraftEditor.jsx` | FE-21 |
+| **FE-23** | ~~Approval screen with final checklist summary~~ *(DEPRECATED — Standalone Outreach Cut)* | M | `src/pages/CampaignManager/Approval.jsx` | FE-22 |
+| **FE-24** | ~~Send, schedule and pause controls~~ *(DEPRECATED — Standalone Outreach Cut)* | S | `src/pages/CampaignManager/Controls.jsx` | FE-23 |
+| **FE-25** | ~~Campaign outcomes (delivered, replied, bounced)~~ *(DEPRECATED — Standalone Outreach Cut)* | M | `src/pages/CampaignManager/Outcomes.jsx` | FE-21 |
 | **FE-26** | Suppression Management page | M | `src/pages/Suppression/` | FE-04 |
 | **FE-27** | System Health dashboard | L | `src/pages/SystemHealth/` | FE-04 |
 | **FE-28** | Error Center page (retry state, owner, replay) | L | `src/pages/ErrorCenter/` | FE-04 |
@@ -52,6 +52,12 @@ Every new intern starts with at least one **Size S** warm-up task to guarantee a
 | **FE-33** | Component tests (Vitest + Testing Library) | M | `src/**/__tests__/` | page done |
 | **FE-34** | Cloudflare Pages build config | S | `frontend/public/_redirects` | FE-01 |
 | **FE-35** | Frontend user guide with screenshots | S | `docs/frontend-guide.md` | all pages |
+| **FE-36** | Prominent Apply URL & Quick-Claim Action on Job Leads Table | S | `src/pages/LeadPipeline/LeadTable.jsx`, `LeadDetailDrawer.jsx` | FE-09, FE-11, BE-17 |
+| **FE-37** | Admin Team-Member Search & Lead Assignment Modal | M | `src/pages/LeadPipeline/AssignLeadModal.jsx`, `LeadTable.jsx`, `api/leads.js` | FE-08, FE-09, BE-63 |
+| **FE-38** | Dedicated Hackathons Page (Location & Event Dates) | M | `src/pages/Hackathons/index.jsx`, `App.jsx`, `Sidebar.jsx` | FE-03, FE-04, BE-61 |
+| **FE-39** | Dedicated HR Contacts Directory Page | M | `src/pages/HRContacts/index.jsx`, `api/contacts.js`, `App.jsx`, `Sidebar.jsx` | FE-03, FE-04, BE-62 |
+| **FE-40** | Built-In Contact Enrichment Panel inside My Leads | M | `src/pages/MyLeads/index.jsx`, `EnrichContactPanel.jsx` | FE-14, FE-17, BE-39 |
+| **FE-41** | Admin API Keys & Scraper Army Management UI | M | `src/pages/Admin/Settings.jsx`, `Sources.jsx`, `App.jsx` | FE-08, FE-31, BE-66 |
 
 ---
 
@@ -89,7 +95,7 @@ Every new intern starts with at least one **Size S** warm-up task to guarantee a
 | **BE-28** | Campaign CRUD API (assigned to Manoj) | M | `backend/app/api/v1/campaigns.py`, `backend/app/repositories/campaigns_repo.py`, `backend/tests/test_campaigns.py` |
 | **BE-29** | Scraper: Shine | M | `automation/scrapers/sources/shine.py` |
 | **BE-30** | Scraper: Hackathons | M | `automation/scrapers/sources/hackathons.py` |
-| **BE-31** | Scraper: College & TPO directories | M | `automation/scrapers/sources/college_tpo.py` |
+| **BE-31** | ~~Scraper: College & TPO directories~~ *(CANCELLED — Out of Scope)* | M | `automation/scrapers/sources/college_tpo.py` |
 | **BE-32** | Scraper: Startup portals | M | `automation/scrapers/sources/startups.py` |
 | **BE-33** | n8n daily discovery workflow | M | `automation/n8n/workflows/daily_discovery.json` |
 | **BE-34** | Playwright concurrency limit & run window | S | `automation/scrapers/runner.py` |
@@ -119,6 +125,12 @@ Every new intern starts with at least one **Size S** warm-up task to guarantee a
 | **BE-58** | Security review: rate limits, secrets, logging | M | `docs/security-review.md` |
 | **BE-59** | Postman collection & API guide | S | `docs/backend-guide.md` |
 | **BE-60** | Oracle VM setup guide & Caddy config | M | `infra/oracle-vm-setup.md` |
+| **BE-61** | Hackathon Location & Event Date Schema + API Support | M | `database/migrations/009_hackathon_fields.sql`, `leads_repo.py`, `leads.py` |
+| **BE-62** | HR Contacts Directory API (`GET /contacts`) | M | `backend/app/api/v1/contacts.py`, `contacts_repo.py`, `main.py` |
+| **BE-63** | Admin Team-Member Search & Lead Assignment Endpoint | M | `backend/app/api/v1/leads.py`, `backend/app/api/v1/users.py` |
+| **BE-64** | Scraper: WorkIndia | M | `automation/scrapers/sources/workindia.py`, `registry.py` |
+| **BE-65** | Scraper Army Scaling & Concurrent Worker Pool (50–60+ Sources) | L | `automation/scrapers/runner.py`, `backend/app/core/config.py` |
+| **BE-66** | Admin API Key Management & RBAC-Protected Settings Endpoint | M | `backend/app/api/v1/admin_settings.py`, `backend/app/main.py` |
 
 ---
 
@@ -148,3 +160,4 @@ Every new intern starts with at least one **Size S** warm-up task to guarantee a
 | **AI-20** | Token and cost tracking, hash cache | S | `ai/usage.py` |
 | **AI-21** | Prompt catalog documentation | S | `docs/ai-guide.md` |
 | **AI-22** | Evaluation in CI quality gate | M | `ai/evals/ci_eval.py` |
+| **AI-23** | Hackathon Date & Location Extractor | M | `ai/extraction/hackathon_parser.py`, `ai/evals/test_hackathon_parser.py` |
