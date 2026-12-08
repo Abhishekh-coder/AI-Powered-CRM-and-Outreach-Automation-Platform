@@ -58,6 +58,10 @@ Every new intern starts with at least one **Size S** warm-up task to guarantee a
 | **FE-39** | Dedicated HR Contacts Directory Page | M | `src/pages/HRContacts/index.jsx`, `api/contacts.js`, `App.jsx`, `Sidebar.jsx` | FE-03, FE-04, BE-62 |
 | **FE-40** | Built-In Contact Enrichment Panel inside My Leads | M | `src/pages/MyLeads/index.jsx`, `EnrichContactPanel.jsx` | FE-14, FE-17, BE-39 |
 | **FE-41** | Admin API Keys & Scraper Army Management UI | M | `src/pages/Admin/Settings.jsx`, `Sources.jsx`, `App.jsx` | FE-08, FE-31, BE-66 |
+| **FE-42** | HR Contacts CSV Export & Bulk Copy Emails | S | `src/pages/HRContacts/ExportContactsBar.jsx` | FE-39 |
+| **FE-43** | Near-Duplicate Lead Comparison Modal | M | `src/pages/LeadPipeline/DuplicateCompareModal.jsx` | FE-11, BE-18 |
+| **FE-44** | Scraper Live Execution Logs & History Drawer | M | `src/pages/Admin/ScraperLogsDrawer.jsx` | FE-29, FE-31 |
+| **FE-45** | Global Quick-Search Command Palette (`Ctrl+K`) | M | `src/components/common/CommandPalette.jsx` | FE-03 |
 
 ---
 
@@ -131,6 +135,30 @@ Every new intern starts with at least one **Size S** warm-up task to guarantee a
 | **BE-64** | Scraper: WorkIndia | M | `automation/scrapers/sources/workindia.py`, `registry.py` |
 | **BE-65** | Scraper Army Scaling & Concurrent Worker Pool (50–60+ Sources) | L | `automation/scrapers/runner.py`, `backend/app/core/config.py` |
 | **BE-66** | Admin API Key Management & RBAC-Protected Settings Endpoint | M | `backend/app/api/v1/admin_settings.py`, `backend/app/main.py` |
+| **BE-67** | Scraper: Wellfound | S | `automation/scrapers/sources/wellfound.py` |
+| **BE-68** | Scraper: Cutshort | S | `automation/scrapers/sources/cutshort.py` |
+| **BE-69** | Scraper: Hirist | S | `automation/scrapers/sources/hirist.py` |
+| **BE-70** | Scraper: Instahyre | S | `automation/scrapers/sources/instahyre.py` |
+| **BE-71** | Scraper: Foundit | S | `automation/scrapers/sources/foundit.py` |
+| **BE-72** | Scraper: TimesJobs | S | `automation/scrapers/sources/timesjobs.py` |
+| **BE-73** | Scraper: Freshersworld | S | `automation/scrapers/sources/freshersworld.py` |
+| **BE-74** | Scraper: Indeed India Public Listings | S | `automation/scrapers/sources/indeed_in.py` |
+| **BE-75** | Scraper: Glassdoor India Public Listings | S | `automation/scrapers/sources/glassdoor_in.py` |
+| **BE-76** | Scraper: Unstop Jobs & Internships | S | `automation/scrapers/sources/unstop_jobs.py` |
+| **BE-77** | Scraper: Devpost Hackathons | S | `automation/scrapers/sources/devpost.py` |
+| **BE-78** | Scraper: HackerEarth Challenges | S | `automation/scrapers/sources/hackerearth.py` |
+| **BE-79** | Scraper: Remotive Remote Jobs | S | `automation/scrapers/sources/remotive.py` |
+| **BE-80** | Scraper: We Work Remotely | S | `automation/scrapers/sources/weworkremotely.py` |
+| **BE-81** | Scraper: RemoteOK | S | `automation/scrapers/sources/remoteok.py` |
+| **BE-82** | Scraper: YC Work at a Startup | S | `automation/scrapers/sources/yc_jobs.py` |
+| **BE-83** | Scraper: Turing Public Jobs | S | `automation/scrapers/sources/turing.py` |
+| **BE-84** | Scraper: Cuvette Tech Internships | S | `automation/scrapers/sources/cuvette.py` |
+| **BE-85** | Scraper: Prosple India | S | `automation/scrapers/sources/prosple.py` |
+| **BE-86** | Scraper: Glassdoor Startups / Crunchbase Public Feed | S | `automation/scrapers/sources/startup_feed.py` |
+| **BE-87** | Scraper: Devfolio Hackathons | S | `automation/scrapers/sources/devfolio.py` |
+| **BE-88** | Scraper: MLH Hackathons | S | `automation/scrapers/sources/mlh.py` |
+| **BE-89** | Scraper: Kaggle Competitions | S | `automation/scrapers/sources/kaggle_comp.py` |
+| **BE-90** | Scraper: GitHub Jobs / Hiring Repos | S | `automation/scrapers/sources/github_hiring.py` |
 
 ---
 
@@ -161,3 +189,5 @@ Every new intern starts with at least one **Size S** warm-up task to guarantee a
 | **AI-21** | Prompt catalog documentation | S | `docs/ai-guide.md` |
 | **AI-22** | Evaluation in CI quality gate | M | `ai/evals/ci_eval.py` |
 | **AI-23** | Hackathon Date & Location Extractor | M | `ai/extraction/hackathon_parser.py`, `ai/evals/test_hackathon_parser.py` |
+| **AI-24** | Tech Stack & Role Skill Tag Extractor | M | `ai/extraction/skill_extractor.py`, `ai/evals/test_skill_extractor.py` |
+| **AI-25** | HR Contact Seniority & Department Classifier | M | `ai/extraction/contact_classifier.py`, `ai/evals/test_contact_classifier.py` |

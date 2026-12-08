@@ -1,7 +1,7 @@
 # Remaining Tasks Master Sheet (For Interns & Captain)
 
 > **AI-Powered Lead Intelligence, CRM & Outreach Automation Platform**  
-> *Filtered task sheet containing **93 tracked tickets** (87 active remaining tasks + 6 deprecated/out-of-scope) ready to be assigned to interns. Each ticket includes exact file targets, step-by-step instructions, out-of-scope boundaries, and reviewer acceptance criteria.*
+> *Filtered task sheet containing **123 tracked tickets** (117 active remaining tasks + 6 deprecated/out-of-scope) ready to be assigned to interns. Each ticket includes exact file targets, step-by-step instructions, out-of-scope boundaries, and reviewer acceptance criteria.*
 
 ---
 
@@ -646,6 +646,85 @@
 #### Acceptance Criteria
 - [ ] Non-admin roles are redirected away from `/admin/settings`.
 - [ ] Key updates call `PUT /api/v1/admin/settings/keys` and show masked confirmation.
+
+---
+
+### FE-42. HR Contacts CSV Export & Bulk Copy Emails
+- **Domain**: Frontend
+- **Assigned to**: TBD
+- **Files**: `frontend/src/pages/HRContacts/ExportContactsBar.jsx`
+- **Label**: `frontend`
+- **Size**: S (Small ~1 day)
+- **Needs**: `FE-39`
+
+#### What to build
+- Add an export toolbar in HR Contacts to export currently filtered contacts to a `.csv` file.
+- Add a **"Copy Verified Emails"** button that copies all verified email addresses in the current view to the clipboard with a toast confirmation.
+
+#### Out of Scope
+- Do not modify backend `/contacts` endpoints.
+
+#### Acceptance Criteria
+- [ ] Exported CSV includes Name, Role, Company, Email, Verification Status, Phone, and LinkedIn URL.
+- [ ] Bulk copy copies comma-separated verified emails only.
+
+---
+
+### FE-43. Near-Duplicate Lead Comparison Modal
+- **Domain**: Frontend
+- **Assigned to**: TBD
+- **Files**: `frontend/src/pages/LeadPipeline/DuplicateCompareModal.jsx`
+- **Label**: `frontend`
+- **Size**: M (Medium ~2-3 days)
+- **Needs**: `FE-11`, `BE-18`
+
+#### What to build
+- Side-by-side comparison modal triggered from `LeadDetailDrawer` when `dedup_service.py` flags suspected near-duplicates.
+- Highlight differing fields (title, company, source, discovered date) and allow keeping or dismissing the duplicate flag.
+
+#### Out of Scope
+- Do not change backend deduplication thresholds.
+
+#### Acceptance Criteria
+- [ ] Side-by-side diff renders cleanly and closes on Escape or close button.
+
+---
+
+### FE-44. Scraper Live Execution Logs & History Drawer
+- **Domain**: Frontend
+- **Assigned to**: TBD
+- **Files**: `frontend/src/pages/Admin/ScraperLogsDrawer.jsx`
+- **Label**: `frontend`
+- **Size**: M (Medium ~2-3 days)
+- **Needs**: `FE-29`, `FE-31`
+
+#### What to build
+- Slide-over log viewer per scraper source showing last run duration, records ingested, and error snapshots.
+
+#### Out of Scope
+- Do not implement real-time WebSocket streaming; polling or manual refresh is sufficient.
+
+#### Acceptance Criteria
+- [ ] Clicking **"View Logs"** on a scraper source opens the drawer with formatted run history and error details.
+
+---
+
+### FE-45. Global Quick-Search Command Palette (`Ctrl+K`)
+- **Domain**: Frontend
+- **Assigned to**: TBD
+- **Files**: `frontend/src/components/common/CommandPalette.jsx`
+- **Label**: `frontend`
+- **Size**: M (Medium ~2-3 days)
+- **Needs**: `FE-03`
+
+#### What to build
+- Keyboard-driven modal (`Ctrl+K` / `Cmd+K`) to jump across Job Leads, My Leads, HR Contacts, and Hackathons.
+
+#### Out of Scope
+- Do not add backend full-text search endpoints.
+
+#### Acceptance Criteria
+- [ ] Pressing `Ctrl+K` opens the palette, arrow keys navigate results, and `Enter` navigates to the selected route.
 
 ---
 
@@ -1509,6 +1588,49 @@
 
 ---
 
+### BE-67 to BE-90. Scraper Army Expansion (24 Parallel Intern Tasks)
+*Each intern builds 1 independent `BaseScraper` file (`automation/scrapers/sources/<portal>.py`), registers it in `automation/scrapers/registry.py`, and includes an offline HTML fixture in `automation/tests/fixtures/` + unit tests (no login/CAPTCHA bypassing).*
+
+- **Domain**: Backend Automation
+- **Assigned to**: TBD (1 Intern per Portal)
+- **Label**: `automation`
+- **Size**: S (Small ~1 day each)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+| Task ID | Portal / Source | Target File |
+| :--- | :--- | :--- |
+| **BE-67** | Scraper: Wellfound | `automation/scrapers/sources/wellfound.py` |
+| **BE-68** | Scraper: Cutshort | `automation/scrapers/sources/cutshort.py` |
+| **BE-69** | Scraper: Hirist | `automation/scrapers/sources/hirist.py` |
+| **BE-70** | Scraper: Instahyre | `automation/scrapers/sources/instahyre.py` |
+| **BE-71** | Scraper: Foundit | `automation/scrapers/sources/foundit.py` |
+| **BE-72** | Scraper: TimesJobs | `automation/scrapers/sources/timesjobs.py` |
+| **BE-73** | Scraper: Freshersworld | `automation/scrapers/sources/freshersworld.py` |
+| **BE-74** | Scraper: Indeed India Public Listings | `automation/scrapers/sources/indeed_in.py` |
+| **BE-75** | Scraper: Glassdoor India Public Listings | `automation/scrapers/sources/glassdoor_in.py` |
+| **BE-76** | Scraper: Unstop Jobs & Internships | `automation/scrapers/sources/unstop_jobs.py` |
+| **BE-77** | Scraper: Devpost Hackathons | `automation/scrapers/sources/devpost.py` |
+| **BE-78** | Scraper: HackerEarth Challenges | `automation/scrapers/sources/hackerearth.py` |
+| **BE-79** | Scraper: Remotive Remote Jobs | `automation/scrapers/sources/remotive.py` |
+| **BE-80** | Scraper: We Work Remotely | `automation/scrapers/sources/weworkremotely.py` |
+| **BE-81** | Scraper: RemoteOK | `automation/scrapers/sources/remoteok.py` |
+| **BE-82** | Scraper: YC Work at a Startup | `automation/scrapers/sources/yc_jobs.py` |
+| **BE-83** | Scraper: Turing Public Jobs | `automation/scrapers/sources/turing.py` |
+| **BE-84** | Scraper: Cuvette Tech Internships | `automation/scrapers/sources/cuvette.py` |
+| **BE-85** | Scraper: Prosple India | `automation/scrapers/sources/prosple.py` |
+| **BE-86** | Scraper: Glassdoor Startups / Crunchbase Public Feed | `automation/scrapers/sources/startup_feed.py` |
+| **BE-87** | Scraper: Devfolio Hackathons | `automation/scrapers/sources/devfolio.py` |
+| **BE-88** | Scraper: MLH Hackathons | `automation/scrapers/sources/mlh.py` |
+| **BE-89** | Scraper: Kaggle Competitions | `automation/scrapers/sources/kaggle_comp.py` |
+| **BE-90** | Scraper: GitHub Jobs / Hiring Repos | `automation/scrapers/sources/github_hiring.py` |
+
+#### Acceptance Criteria (All 24 Scrapers)
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Extracts Company, Title, Description, Experience, Salary/Stipend (or Event Date/Location for hackathons), Listing URL, and Source.
+- [ ] Includes offline HTML fixture in `automation/tests/fixtures/` and passing unit tests.
+
+---
+
 # 3. AI Team Remaining Tickets (`ai/`)
 
 ---
@@ -1757,3 +1879,41 @@
 
 #### Acceptance Criteria
 - [ ] Unit tests in `test_hackathon_parser.py` pass for online, in-person, and multi-day date formats.
+
+---
+
+### AI-24. Tech Stack & Role Skill Tag Extractor
+- **Domain**: AI
+- **Assigned to**: TBD
+- **Files**: `ai/extraction/skill_extractor.py`, `ai/evals/test_skill_extractor.py`
+- **Label**: `ai`
+- **Size**: M (Medium ~2-3 days)
+- **Needs**: `AI-02`, `AI-05`
+
+#### What to build
+- Deterministic keyword + Gemini Flash fallback extractor that tags scraped job descriptions with normalized skills (e.g., `Python`, `React`, `FastAPI`, `ML`) for filtering.
+
+#### Out of Scope
+- Do not modify database schemas directly.
+
+#### Acceptance Criteria
+- [ ] Returns deduplicated, normalized skill tags with unit tests in `test_skill_extractor.py`.
+
+---
+
+### AI-25. HR Contact Seniority & Department Classifier
+- **Domain**: AI
+- **Assigned to**: TBD
+- **Files**: `ai/extraction/contact_classifier.py`, `ai/evals/test_contact_classifier.py`
+- **Label**: `ai`
+- **Size**: M (Medium ~2-3 days)
+- **Needs**: `AI-02`, `AI-06`
+
+#### What to build
+- Classify enriched contact titles into `Recruiter/HR`, `Engineering Manager`, `Founder/Exec`, or `Other` with a confidence score.
+
+#### Out of Scope
+- Do not call external enrichment APIs.
+
+#### Acceptance Criteria
+- [ ] Unit tests in `test_contact_classifier.py` verify all 4 categories and confidence bounds (`0.0`–`1.0`).
