@@ -32,51 +32,50 @@ function PlaceholderPage({ title, description, roleRequirement }) {
         <h2 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '8px' }}>{title}</h2>
         <p style={{ color: 'var(--color-text-muted)', marginBottom: '16px' }}>{description}</p>
 
-       {title?.includes('Campaign Manager') && (
-  <div style={{ marginBottom: '16px' }}>
+        {title?.includes('Campaign Manager') && (
+          <div style={{ marginBottom: '16px' }}>
 
-    <a
-      href="/campaigns/approval"
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        padding: '8px 16px',
-        backgroundColor: 'var(--color-primary)',
-        color: '#ffffff',
-        borderRadius: 'var(--radius-md)',
-        fontWeight: 600,
-        fontSize: '13px',
-        textDecoration: 'none'
-      }}
-    >
-      Open Campaign Approval Screen (FE-23) &rarr;
-    </a>
+            <a
+              href="/campaigns/approval"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                padding: '8px 16px',
+                backgroundColor: 'var(--color-primary)',
+                color: '#ffffff',
+                borderRadius: 'var(--radius-md)',
+                fontWeight: 600,
+                fontSize: '13px',
+                textDecoration: 'none'
+              }}
+            >
+              Open Campaign Approval Screen (FE-23) &rarr;
+            </a>
 
-    <div style={{ marginTop: '12px' }}>
-      <a
-        href="/campaigns/outcomes"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          padding: '8px 16px',
-          backgroundColor: '#16a34a',
-          color: '#ffffff',
-          borderRadius: 'var(--radius-md)',
-          fontWeight: 600,
-          fontSize: '13px',
-          textDecoration: 'none'
-        }}
-      >
-        Open Campaign Outcomes Dashboard (FE-25) &rarr;
-      </a>
-    </div>
+            <div style={{ marginTop: '12px' }}>
+              <a
+                href="/campaigns/outcomes"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  padding: '8px 16px',
+                  backgroundColor: '#16a34a',
+                  color: '#ffffff',
+                  borderRadius: 'var(--radius-md)',
+                  fontWeight: 600,
+                  fontSize: '13px',
+                  textDecoration: 'none'
+                }}
+              >
+                Open Campaign Outcomes Dashboard (FE-25) &rarr;
+              </a>
+            </div>
 
-  </div>
-
-)}
-    {roleRequirement && (
-       <div style={{ fontSize: '13px', color: 'var(--color-text-light)' }}>
-       Requires role: <code>{roleRequirement}</code>
+          </div>
+        )}
+        {roleRequirement && (
+          <div style={{ fontSize: '13px', color: 'var(--color-text-light)' }}>
+            Requires role: <code>{roleRequirement}</code>
           </div>
         )}
       </div>
@@ -91,24 +90,6 @@ function MainLayout({ user, onLogout, children }) {
   }
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        height: '100vh',
-        width: '100vw',
-        overflow: 'hidden',
-      }}
-    >
-      <Sidebar userRole={user?.role || 'admin'} />
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          flex: 1,
-          minWidth: 0,
-          overflowY: 'auto',
-        }}
-      >
     <div style={{ display: 'flex', height: '100vh', width: '100vw', overflow: 'hidden' }}>
       <Sidebar userRole={user?.role || null} />
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, overflowY: 'auto' }}>
@@ -211,13 +192,13 @@ export default function App() {
           <Route
             path="/campaigns/outcomes"
             element={
-             (currentUser || import.meta.env.DEV) ? (
-              <Outcomes />
-               ) : (
-                  <Navigate to="/login" replace />
-               )
-              }
-               />
+              (currentUser || import.meta.env.DEV) ? (
+                <Outcomes />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
+          />
           <Route
             path="/campaigns"
             element={
@@ -270,8 +251,9 @@ export default function App() {
             path="/admin"
             element={
               currentUser ? (
-                <UsersPage currentUser={currentUser} />
-                can(currentUser.role, 'manage_users') || can(currentUser.role, 'manage_sources_budgets') ? (
+                can(currentUser.role, 'manage_users') ? (
+                  <UsersPage currentUser={currentUser} />
+                ) : can(currentUser.role, 'manage_sources_budgets') ? (
                   <div style={{ padding: '32px' }}>
                     <div style={{ backgroundColor: 'var(--color-bg-surface)', padding: '32px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
                       <h2 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '8px' }}>Admin Settings & Budgets (FE-30, FE-31)</h2>
@@ -316,11 +298,7 @@ export default function App() {
             element={
               currentUser ? (
                 can(currentUser.role, 'manage_users') ? (
-                  <PlaceholderPage
-                    title="Admin User Management (FE-30)"
-                    description="Manage team member accounts, role assignments, and access status."
-                    roleRequirement="admin"
-                  />
+                  <UsersPage currentUser={currentUser} />
                 ) : (
                   <Navigate to="/pipeline" replace />
                 )
