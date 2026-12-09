@@ -91,7 +91,6 @@ function MainLayout({ user, onLogout, children }) {
   }
 
   return (
-<<<<<<< HEAD
     <div
       style={{
         display: 'flex',
@@ -110,11 +109,9 @@ function MainLayout({ user, onLogout, children }) {
           overflowY: 'auto',
         }}
       >
-=======
     <div style={{ display: 'flex', height: '100vh', width: '100vw', overflow: 'hidden' }}>
       <Sidebar userRole={user?.role || null} />
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, overflowY: 'auto' }}>
->>>>>>> origin/main
         <Header user={user} onLogout={onLogout} />
         <main style={{ flex: 1 }}>{children}</main>
       </div>
@@ -273,9 +270,7 @@ export default function App() {
             path="/admin"
             element={
               currentUser ? (
-<<<<<<< HEAD
                 <UsersPage currentUser={currentUser} />
-=======
                 can(currentUser.role, 'manage_users') || can(currentUser.role, 'manage_sources_budgets') ? (
                   <div style={{ padding: '32px' }}>
                     <div style={{ backgroundColor: 'var(--color-bg-surface)', padding: '32px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
@@ -329,7 +324,6 @@ export default function App() {
                 ) : (
                   <Navigate to="/pipeline" replace />
                 )
->>>>>>> origin/main
               ) : (
                 <Navigate to="/login" replace />
               )

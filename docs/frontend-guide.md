@@ -405,7 +405,6 @@ Colors, score bands, and radii are defined in `src/styles/tokens.css`:
 - The component makes no API calls itself. The parent should start enrichment only from `onConfirm`; Escape, the X button, the backdrop and Cancel only call `onClose`.
 - Props: `isOpen`, `onClose`, `onConfirm`, `provider`, `selectedRecords` or `selectedCount`, `estimatedCredits`, `remainingDailyCredits`, `remainingMonthlyCredits`.
 
-<<<<<<< HEAD
 ### FE-28: Automation Error Center Page
 - **File**: `src/pages/ErrorCenter/index.jsx` (tests in `ErrorCenter.test.jsx`).
 - Table of automation errors with Workflow, Job ID, Correlation ID, Failed Step, Error Category, Retry Count, Next Retry At, Owner, plus a Status badge. Filterable by error category and by status (`open`, `retrying`, `resolved`).
@@ -423,7 +422,6 @@ Colors, score bands, and radii are defined in `src/styles/tokens.css`:
 - An admin cannot deactivate their own account: their switch is disabled, with a tooltip.
 - Loads the list from `GET /users`, creates users with `POST /users` and changes role / active status with `PATCH /users/{id}`, all through `src/api/users.js`. With `VITE_USE_MOCKS=true`, or when the list endpoint is unavailable (network error, HTTP 404/501/502/503/504), it shows sample data from `src/mocks/sampleUsers.js` with a banner and changes stay local. With a real backend, every error (401/403/409/500) is shown. `/users` is not in `contracts/openapi.yaml` yet, so the required contract is documented at the top of `src/api/users.js`.
 - Props: `currentUser` (falls back to `auth_user` in localStorage).
-=======
 
 
 ## FE-32 – Accessibility and Responsive Audit Pass
@@ -516,4 +514,3 @@ Frontend linting and all 134 automated tests passed after syncing with the lates
 - Added Vitest + React Testing Library component test suites using mocked data/services (`vi.mock`) covering loading, populated render, empty, error, and primary interaction states.
 - Verified locally with `npm test`, `npm run lint` (`--max-warnings 0`), and `npm run build`.
 
->>>>>>> origin/main
