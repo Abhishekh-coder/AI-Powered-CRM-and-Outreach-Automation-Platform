@@ -1,10 +1,8 @@
-
 """
 Campaign Management and AI Draft Generation Router.
 """
 
-<<<<<<< HEAD
-from typing import Annotated, Literal, Optional
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -12,19 +10,17 @@ from psycopg.errors import ForeignKeyViolation
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from typing_extensions import TypedDict
 
-from backend.app.core.errors import ConflictError, ResourceNotFoundError
-=======
-from typing import Literal
-
-from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
-
+from ai.gemini_client import GeminiClient
 from backend.app.core.db import get_pool
->>>>>>> origin/main
+from backend.app.core.errors import ConflictError, ResourceNotFoundError
 from backend.app.core.security import require_roles
 from backend.app.repositories import campaigns_repo
+from backend.app.services.draft_service import (
+    DraftNotFoundError,
+    DraftService,
+    IneligibleLeadError,
+)
 
-<<<<<<< HEAD
 router = APIRouter(prefix="/campaigns", tags=["Campaigns & Drafts"])
 CampaignUser = Annotated[dict, Depends(require_roles(["admin", "campaign_manager"]))]
 CampaignStatus = Literal["draft", "active", "paused", "completed"]
@@ -60,21 +56,6 @@ class CampaignSummary(BaseModel):
     purpose: str
     status: CampaignStatus
     daily_limit: int
-=======
-from backend.app.services.draft_service import (
-    DraftService,
-    IneligibleLeadError,
-    DraftNotFoundError,
-)
-
-from ai.gemini_client import GeminiClient
-
-
-router = APIRouter(
-    prefix="/campaigns",
-    tags=["Campaigns & Drafts"],
-)
->>>>>>> origin/main
 
 
 class DraftRequest(BaseModel):
@@ -82,7 +63,7 @@ class DraftRequest(BaseModel):
     recipient_contact_method_id: str
     tone: Literal["hr", "tpo", "startup_founder"] = "hr"
 
-<<<<<<< HEAD
+
 @router.get("", response_model=list[CampaignSummary])
 def list_campaigns(current_user: CampaignUser):
     return campaigns_repo.list_campaigns()
@@ -122,30 +103,7 @@ def delete_campaign(id: UUID, current_user: CampaignUser):
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/{id}/drafts")
-=======
-@router.get("")
-def list_campaigns(
-    current_user: dict = Depends(
-        require_roles(["admin", "campaign_manager"])
-    ),
-):
-    """Lists available campaigns."""
-    return [
-        {
-            "id": "d0000001-0000-0000-0000-000000000001",
-            "name": "Q4 2026 Fresher Talent Outreach",
-            "purpose": "Connecting verified technical freshers with tech startups and scaleups",
-            "status": "active",
-            "daily_limit": 50,
-        }
-    ]
-    
-@router.post(
-    "/{id}/drafts",
-    status_code=status.HTTP_200_OK,
-)
->>>>>>> origin/main
+@router.post("/{id}/drafts", status_code=status.HTTP_200_OK)
 def generate_draft(
     id: str,
     payload: DraftRequest,
@@ -158,7 +116,6 @@ def generate_draft(
 
     This endpoint does not send or dispatch messages.
     """
-
     try:
         service = DraftService(
             db=get_pool(),
