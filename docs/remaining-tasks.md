@@ -1588,46 +1588,533 @@
 
 ---
 
-### BE-67 to BE-90. Scraper Army Expansion (24 Parallel Intern Tasks)
-*Each intern builds 1 independent `BaseScraper` file (`automation/scrapers/sources/<portal>.py`), registers it in `automation/scrapers/registry.py`, and includes an offline HTML fixture in `automation/tests/fixtures/` + unit tests (no login/CAPTCHA bypassing).*
-
+### BE-67. Scraper: Wellfound
 - **Domain**: Backend Automation
-- **Assigned to**: TBD (1 Intern per Portal)
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/wellfound.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/wellfound_sample.html`, `automation/tests/test_wellfound_scraper.py`
 - **Label**: `automation`
-- **Size**: S (Small ~1 day each)
+- **Size**: S (Small ~1 day)
 - **Needs**: `BE-21`, `BE-22`, `BE-23`
 
-| Task ID | Portal / Source | Target File |
-| :--- | :--- | :--- |
-| **BE-67** | Scraper: Wellfound | `automation/scrapers/sources/wellfound.py` |
-| **BE-68** | Scraper: Cutshort | `automation/scrapers/sources/cutshort.py` |
-| **BE-69** | Scraper: Hirist | `automation/scrapers/sources/hirist.py` |
-| **BE-70** | Scraper: Instahyre | `automation/scrapers/sources/instahyre.py` |
-| **BE-71** | Scraper: Foundit | `automation/scrapers/sources/foundit.py` |
-| **BE-72** | Scraper: TimesJobs | `automation/scrapers/sources/timesjobs.py` |
-| **BE-73** | Scraper: Freshersworld | `automation/scrapers/sources/freshersworld.py` |
-| **BE-74** | Scraper: Indeed India Public Listings | `automation/scrapers/sources/indeed_in.py` |
-| **BE-75** | Scraper: Glassdoor India Public Listings | `automation/scrapers/sources/glassdoor_in.py` |
-| **BE-76** | Scraper: Unstop Jobs & Internships | `automation/scrapers/sources/unstop_jobs.py` |
-| **BE-77** | Scraper: Devpost Hackathons | `automation/scrapers/sources/devpost.py` |
-| **BE-78** | Scraper: HackerEarth Challenges | `automation/scrapers/sources/hackerearth.py` |
-| **BE-79** | Scraper: Remotive Remote Jobs | `automation/scrapers/sources/remotive.py` |
-| **BE-80** | Scraper: We Work Remotely | `automation/scrapers/sources/weworkremotely.py` |
-| **BE-81** | Scraper: RemoteOK | `automation/scrapers/sources/remoteok.py` |
-| **BE-82** | Scraper: YC Work at a Startup | `automation/scrapers/sources/yc_jobs.py` |
-| **BE-83** | Scraper: Turing Public Jobs | `automation/scrapers/sources/turing.py` |
-| **BE-84** | Scraper: Cuvette Tech Internships | `automation/scrapers/sources/cuvette.py` |
-| **BE-85** | Scraper: Prosple India | `automation/scrapers/sources/prosple.py` |
-| **BE-86** | Scraper: Glassdoor Startups / Crunchbase Public Feed | `automation/scrapers/sources/startup_feed.py` |
-| **BE-87** | Scraper: Devfolio Hackathons | `automation/scrapers/sources/devfolio.py` |
-| **BE-88** | Scraper: MLH Hackathons | `automation/scrapers/sources/mlh.py` |
-| **BE-89** | Scraper: Kaggle Competitions | `automation/scrapers/sources/kaggle_comp.py` |
-| **BE-90** | Scraper: GitHub Jobs / Hiring Repos | `automation/scrapers/sources/github_hiring.py` |
+#### What to build
+- Subclass `BaseScraper` (`automation/scrapers/base.py`) to scrape public fresher/entry-level startup job & internship listings from Wellfound.
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max` (via `normalizer.py`), `salary_text`, `location`, `source_url`, and `source_name="wellfound"`.
+- Register `wellfound` in `automation/scrapers/registry.py`.
+- Add an offline HTML fixture (`wellfound_sample.html`) and unit tests in `test_wellfound_scraper.py`.
 
-#### Acceptance Criteria (All 24 Scrapers)
+#### Out of Scope
+- Do not bypass login walls, CAPTCHAs, or anti-bot protections.
+
+#### Acceptance Criteria
 - [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
-- [ ] Extracts Company, Title, Description, Experience, Salary/Stipend (or Event Date/Location for hackathons), Listing URL, and Source.
-- [ ] Includes offline HTML fixture in `automation/tests/fixtures/` and passing unit tests.
+- [ ] Normalizes experience, salary, and location via `normalizer.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_wellfound_scraper.py`.
+
+---
+
+### BE-68. Scraper: Cutshort
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/cutshort.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/cutshort_sample.html`, `automation/tests/test_cutshort_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public fresher/junior tech job listings from Cutshort.
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max`, `salary_text`, `location`, `source_url`, and `source_name="cutshort"`.
+- Register `cutshort` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass login walls or CAPTCHAs.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_cutshort_scraper.py`.
+
+---
+
+### BE-69. Scraper: Hirist
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/hirist.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/hirist_sample.html`, `automation/tests/test_hirist_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public 0–2 yr tech job listings from Hirist.
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max`, `salary_text`, `location`, `source_url`, and `source_name="hirist"`.
+- Register `hirist` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass login walls or CAPTCHAs.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_hirist_scraper.py`.
+
+---
+
+### BE-70. Scraper: Instahyre
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/instahyre.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/instahyre_sample.html`, `automation/tests/test_instahyre_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public fresher/entry-level job listings from Instahyre.
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max`, `salary_text`, `location`, `source_url`, and `source_name="instahyre"`.
+- Register `instahyre` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass login walls or CAPTCHAs.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_instahyre_scraper.py`.
+
+---
+
+### BE-71. Scraper: Foundit
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/foundit.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/foundit_sample.html`, `automation/tests/test_foundit_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public fresher/0–2 yr job listings from Foundit (formerly Monster India).
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max`, `salary_text`, `location`, `source_url`, and `source_name="foundit"`.
+- Register `foundit` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass login walls or CAPTCHAs.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_foundit_scraper.py`.
+
+---
+
+### BE-72. Scraper: TimesJobs
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/timesjobs.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/timesjobs_sample.html`, `automation/tests/test_timesjobs_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public fresher/entry-level job listings from TimesJobs.
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max`, `salary_text`, `location`, `source_url`, and `source_name="timesjobs"`.
+- Register `timesjobs` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass login walls or CAPTCHAs.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_timesjobs_scraper.py`.
+
+---
+
+### BE-73. Scraper: Freshersworld
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/freshersworld.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/freshersworld_sample.html`, `automation/tests/test_freshersworld_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public fresher jobs and internships from Freshersworld.
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max`, `salary_text`, `location`, `source_url`, and `source_name="freshersworld"`.
+- Register `freshersworld` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass login walls or CAPTCHAs.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_freshersworld_scraper.py`.
+
+---
+
+### BE-74. Scraper: Indeed India Public Listings
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/indeed_in.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/indeed_in_sample.html`, `automation/tests/test_indeed_in_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to parse public fresher/entry-level job listings from Indeed India.
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max`, `salary_text`, `location`, `source_url`, and `source_name="indeed_in"`.
+- Register `indeed_in` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass Cloudflare, login walls, or CAPTCHAs.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_indeed_in_scraper.py`.
+
+---
+
+### BE-75. Scraper: Glassdoor India Public Listings
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/glassdoor_in.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/glassdoor_in_sample.html`, `automation/tests/test_glassdoor_in_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to parse public fresher/entry-level job listings from Glassdoor India.
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max`, `salary_text`, `location`, `source_url`, and `source_name="glassdoor_in"`.
+- Register `glassdoor_in` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass login walls or CAPTCHAs.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_glassdoor_in_scraper.py`.
+
+---
+
+### BE-76. Scraper: Unstop Jobs & Internships
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/unstop_jobs.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/unstop_jobs_sample.html`, `automation/tests/test_unstop_jobs_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public fresher jobs and internships from Unstop.
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max`, `salary_text`, `location`, `source_url`, and `source_name="unstop_jobs"`.
+- Register `unstop_jobs` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not scrape hackathons here (handled by `BE-30`).
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_unstop_jobs_scraper.py`.
+
+---
+
+### BE-77. Scraper: Devpost Hackathons
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/devpost.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/devpost_sample.html`, `automation/tests/test_devpost_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public hackathon listings from Devpost.
+- Extract `organization_name`, `title`, `description`, `event_location`, `event_start_date`, `event_end_date`, `registration_deadline`, `source_url`, `opportunity_type="hackathon"`, and `source_name="devpost"`.
+- Register `devpost` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass login walls or CAPTCHAs.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_devpost_scraper.py`.
+
+---
+
+### BE-78. Scraper: HackerEarth Challenges
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/hackerearth.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/hackerearth_sample.html`, `automation/tests/test_hackerearth_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public hiring challenges and hackathons from HackerEarth.
+- Extract `organization_name`, `title`, `description`, `event_location`, `event_start_date`, `event_end_date`, `source_url`, and `source_name="hackerearth"`.
+- Register `hackerearth` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass login walls or CAPTCHAs.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_hackerearth_scraper.py`.
+
+---
+
+### BE-79. Scraper: Remotive Remote Jobs
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/remotive.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/remotive_sample.html`, `automation/tests/test_remotive_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public remote junior/entry-level job listings from Remotive.
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max`, `salary_text`, `location="Remote"`, `source_url`, and `source_name="remotive"`.
+- Register `remotive` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass rate limits or anti-bot protections.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_remotive_scraper.py`.
+
+---
+
+### BE-80. Scraper: We Work Remotely
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/weworkremotely.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/weworkremotely_sample.html`, `automation/tests/test_weworkremotely_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public remote job listings from We Work Remotely.
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max`, `salary_text`, `location="Remote"`, `source_url`, and `source_name="weworkremotely"`.
+- Register `weworkremotely` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass rate limits or anti-bot protections.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_weworkremotely_scraper.py`.
+
+---
+
+### BE-81. Scraper: RemoteOK
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/remoteok.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/remoteok_sample.html`, `automation/tests/test_remoteok_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public remote junior/entry-level listings from RemoteOK.
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max`, `salary_text`, `location="Remote"`, `source_url`, and `source_name="remoteok"`.
+- Register `remoteok` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass rate limits or anti-bot protections.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_remoteok_scraper.py`.
+
+---
+
+### BE-82. Scraper: YC Work at a Startup
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/yc_jobs.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/yc_jobs_sample.html`, `automation/tests/test_yc_jobs_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public startup job & internship listings from YC Work at a Startup.
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max`, `salary_text`, `location`, `source_url`, and `source_name="yc_jobs"`.
+- Register `yc_jobs` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass login walls or CAPTCHAs.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_yc_jobs_scraper.py`.
+
+---
+
+### BE-83. Scraper: Turing Public Jobs
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/turing.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/turing_sample.html`, `automation/tests/test_turing_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public remote developer job listings from Turing.
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max`, `salary_text`, `location="Remote"`, `source_url`, and `source_name="turing"`.
+- Register `turing` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass login walls or CAPTCHAs.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_turing_scraper.py`.
+
+---
+
+### BE-84. Scraper: Cuvette Tech Internships
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/cuvette.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/cuvette_sample.html`, `automation/tests/test_cuvette_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public fresher tech jobs and internships from Cuvette.
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max`, `salary_text`, `location`, `source_url`, and `source_name="cuvette"`.
+- Register `cuvette` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass login walls or CAPTCHAs.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_cuvette_scraper.py`.
+
+---
+
+### BE-85. Scraper: Prosple India
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/prosple.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/prosple_sample.html`, `automation/tests/test_prosple_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public graduate & internship opportunities from Prosple India.
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max`, `salary_text`, `location`, `source_url`, and `source_name="prosple"`.
+- Register `prosple` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass login walls or CAPTCHAs.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_prosple_scraper.py`.
+
+---
+
+### BE-86. Scraper: Glassdoor Startups / Crunchbase Public Feed
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/startup_feed.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/startup_feed_sample.html`, `automation/tests/test_startup_feed_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public startup hiring feeds.
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max`, `salary_text`, `location`, `source_url`, and `source_name="startup_feed"`.
+- Register `startup_feed` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass paywalls, login walls, or CAPTCHAs.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_startup_feed_scraper.py`.
+
+---
+
+### BE-87. Scraper: Devfolio Hackathons
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/devfolio.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/devfolio_sample.html`, `automation/tests/test_devfolio_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public hackathon listings from Devfolio.
+- Extract `organization_name`, `title`, `description`, `event_location`, `event_start_date`, `event_end_date`, `registration_deadline`, `source_url`, `opportunity_type="hackathon"`, and `source_name="devfolio"`.
+- Register `devfolio` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass login walls or CAPTCHAs.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_devfolio_scraper.py`.
+
+---
+
+### BE-88. Scraper: MLH Hackathons
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/mlh.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/mlh_sample.html`, `automation/tests/test_mlh_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public hackathon listings from Major League Hacking (MLH).
+- Extract `organization_name`, `title`, `description`, `event_location`, `event_start_date`, `event_end_date`, `source_url`, `opportunity_type="hackathon"`, and `source_name="mlh"`.
+- Register `mlh` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not bypass login walls or CAPTCHAs.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_mlh_scraper.py`.
+
+---
+
+### BE-89. Scraper: Kaggle Competitions
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/kaggle_comp.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/kaggle_comp_sample.html`, `automation/tests/test_kaggle_comp_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to scrape public data science/ML competitions from Kaggle.
+- Extract `organization_name`, `title`, `description`, `event_location="Online"`, `event_end_date`, `source_url`, `opportunity_type="hackathon"`, and `source_name="kaggle_comp"`.
+- Register `kaggle_comp` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not download competition datasets or bypass login walls.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_kaggle_comp_scraper.py`.
+
+---
+
+### BE-90. Scraper: GitHub Jobs / Hiring Repos
+- **Domain**: Backend Automation
+- **Assigned to**: TBD
+- **Files**: `automation/scrapers/sources/github_hiring.py`, `automation/scrapers/registry.py`, `automation/tests/fixtures/github_hiring_sample.html`, `automation/tests/test_github_hiring_scraper.py`
+- **Label**: `automation`
+- **Size**: S (Small ~1 day)
+- **Needs**: `BE-21`, `BE-22`, `BE-23`
+
+#### What to build
+- Subclass `BaseScraper` to parse public GitHub hiring repositories / fresher job boards.
+- Extract `organization_name`, `title`, `description`, `experience_min`/`experience_max`, `location`, `source_url`, and `source_name="github_hiring"`.
+- Register `github_hiring` in `automation/scrapers/registry.py` and add offline HTML fixture + unit tests.
+
+#### Out of Scope
+- Do not scrape private repositories or exceed GitHub unauthenticated rate limits.
+
+#### Acceptance Criteria
+- [ ] Subclasses `BaseScraper` and registers cleanly in `automation/scrapers/registry.py`.
+- [ ] Offline fixture and unit tests pass under `pytest automation/tests/test_github_hiring_scraper.py`.
 
 ---
 
