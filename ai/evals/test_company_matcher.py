@@ -125,3 +125,4 @@ def test_abbreviation_needs_matching_initials(short, long):
     result = calculate_similarity(short, long)
     assert "Abbreviation match" not in result.explanation
     assert result.score < 0.5
+-

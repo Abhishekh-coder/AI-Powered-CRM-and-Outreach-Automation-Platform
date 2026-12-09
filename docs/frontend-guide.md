@@ -405,6 +405,7 @@ Colors, score bands, and radii are defined in `src/styles/tokens.css`:
 - The component makes no API calls itself. The parent should start enrichment only from `onConfirm`; Escape, the X button, the backdrop and Cancel only call `onClose`.
 - Props: `isOpen`, `onClose`, `onConfirm`, `provider`, `selectedRecords` or `selectedCount`, `estimatedCredits`, `remainingDailyCredits`, `remainingMonthlyCredits`.
 
+<<<<<<< HEAD
 ### FE-28: Automation Error Center Page
 - **File**: `src/pages/ErrorCenter/index.jsx` (tests in `ErrorCenter.test.jsx`).
 - Table of automation errors with Workflow, Job ID, Correlation ID, Failed Step, Error Category, Retry Count, Next Retry At, Owner, plus a Status badge. Filterable by error category and by status (`open`, `retrying`, `resolved`).
@@ -422,3 +423,97 @@ Colors, score bands, and radii are defined in `src/styles/tokens.css`:
 - An admin cannot deactivate their own account: their switch is disabled, with a tooltip.
 - Loads the list from `GET /users`, creates users with `POST /users` and changes role / active status with `PATCH /users/{id}`, all through `src/api/users.js`. With `VITE_USE_MOCKS=true`, or when the list endpoint is unavailable (network error, HTTP 404/501/502/503/504), it shows sample data from `src/mocks/sampleUsers.js` with a banner and changes stay local. With a real backend, every error (401/403/409/500) is shown. `/users` is not in `contracts/openapi.yaml` yet, so the required contract is documented at the top of `src/api/users.js`.
 - Props: `currentUser` (falls back to `auth_user` in localStorage).
+=======
+
+
+## FE-32 – Accessibility and Responsive Audit Pass
+
+### Objective
+
+Perform accessibility and responsive testing across the AI CRM frontend using Axe DevTools, Google Lighthouse and manual keyboard testing.
+
+The audit covers mobile (360px), tablet (768px) and desktop (1280px) viewport widths.
+
+The primary acceptance criterion is zero critical Axe accessibility violations.
+
+### Accessibility Fixes Implemented
+
+- **Login Page:** Added a semantic `<main>` landmark to the Login page. The `/login` route bypasses the shared `MainLayout` wrapper, so the Login page provides its own main landmark. Verified that exactly one main landmark is rendered with no nested main landmarks.
+- **Lead Pipeline:** Added accessible names to dropdown filters using ARIA labels.
+- **Global Styles:** Improved visible keyboard focus indicators.
+- **Enrichment Queue:** Improved table-header text contrast to meet accessibility requirements.
+- **Enrichment History:** Added keyboard accessibility to the scrollable table region.
+- **Design Tokens:** Updated `--color-text-light` from `#94a3b8` to `#64748b` in `frontend/src/styles/tokens.css` to improve text contrast.
+- **UI Kitchen Sink:** Added accessible names to the Email Input with Error and Filter by Source controls using `aria-label` attributes in `frontend/src/pages/_Kitchen/index.jsx`.
+
+### Accessibility Audit Results
+
+- **Axe DevTools:** Final scans reported zero accessibility violations across the audited CRM tabs.
+- **Google Lighthouse:** Final Accessibility scores were reported as 100/100 across the audited CRM tabs.
+- **Keyboard Accessibility:** Focus visibility and keyboard-operable controls were reviewed during testing.
+
+Automated accessibility scores do not guarantee complete accessibility. Manual testing remains necessary.
+
+### Responsive Testing
+
+The following viewport widths were used:
+
+- **Mobile:** 360px
+- **Tablet:** 768px
+- **Desktop:** 1280px
+
+Responsive checks included page layout, navigation, forms, tables, buttons and horizontal scrolling.
+
+### Known Limitations
+
+- A fixed-width sidebar was observed restricting the available content area on mobile screens.
+- Changes to the shared sidebar and related layout components were not made, following the team lead's instructions.
+- Some backend requests failed during testing, and available offline fixture data was used for certain screens.
+
+### Frontend Test Verification
+
+**Lint Verification**
+- Command: `npm run lint`
+- Tool: ESLint
+- Result: Passed with no reported errors or warnings.
+
+**Automated Unit Tests**
+- Command: `npm run test`
+- Tool: Vitest v1.6.1
+- Test files: 16 passed
+- Individual tests: 134 passed
+- Failed tests: 0
+
+### Conclusion
+
+The final automated accessibility scans reported zero Axe violations and Lighthouse Accessibility scores of 100/100 across the audited CRM tabs.
+
+Frontend linting and all 134 automated tests passed after syncing with the latest main branch.
+
+
+
+### FE-31: Admin Source Registry & Budget Configuration
+- **Component**: `frontend/src/pages/Admin/Sources.jsx` (tests in `frontend/src/pages/Admin/Sources.test.jsx`).
+- **Route**: `/admin/sources` (with admin navigation card at `/admin`).
+- **Authorization**: Protected by `can(role, 'manage_sources_budgets')` (Admin role required). Unauthenticated users redirect to `/login`; unauthorized non-admins redirect to `/pipeline`.
+- **Scraper Source Registry**:
+  - Displays the canonical 8 approved sources from `database/seeds/001_demo.sql` (`internshala`, `naukri`, `apna`, `workindia`, `shine`, `hackathons`, `college_tpo`, `startups`).
+  - Read-only health status badges (`healthy`, `quarantined`, `disabled`).
+  - Interactive toggle switches controlling `isEnabled`. Clicking a toggle opens a confirmation modal comparing Old Value $\rightarrow$ New Value before applying.
+  - If a source's status is `disabled` or `quarantined`, enabling it displays an explicit warning note that it will not run until healthy.
+  - Quick filter buttons: **All**, **Enabled**, **Disabled** with registry-wide count badges (`7 Active`, `1 Disabled`).
+- **Enrichment & Outreach Budget Configuration**:
+  - Provisional monthly provider credit allocations: ContactOut (500 credits) and Snov.io (500 credits), inferred from the global 1,000 credit monthly budget.
+  - Daily outreach send limit defaults to 100 emails/day.
+  - Strict integer validation: rejects negative numbers, decimals, non-numeric strings, and empty inputs. Explicitly permits zero (`0`).
+  - Clicking **Review & Save Budget Changes** captures an immutable configuration snapshot and presents a diff table comparing Old Value $\rightarrow$ New Value for only modified fields before applying.
+- **Mock API Architecture**:
+  - Because `contracts/openapi.yaml` currently does not define configuration endpoints, an in-file mock API layer (`fetchSources`, `updateSourceToggle`, `fetchBudgetSettings`, `updateBudgetSettings`) is provided inside `Sources.jsx`.
+  - Respects `VITE_USE_MOCKS === 'true'` following the repository convention. Never makes calls to fictitious or uncontracted backend endpoints.
+  - Explicit notices inform users that changes modify in-memory session state only and reset upon page reload.
+### FE-33: Frontend Component Tests (Vitest)
+- **Files**: `src/pages/Login/__tests__/Login.test.jsx`, `src/pages/EnrichmentQueue/__tests__/EnrichmentQueue.test.jsx`, `src/pages/EnrichmentQueue/__tests__/History.test.jsx`, `src/pages/CampaignManager/__tests__/Controls.test.jsx`, `src/pages/LeadPipeline/__tests__/LeadTable.test.jsx`.
+- Added Vitest + React Testing Library component test suites using mocked data/services (`vi.mock`) covering loading, populated render, empty, error, and primary interaction states.
+- Verified locally with `npm test`, `npm run lint` (`--max-warnings 0`), and `npm run build`.
+
+>>>>>>> origin/main
