@@ -52,6 +52,7 @@ _SCRAPER_CLASS_MAP: Dict[str, Optional[Type[BaseScraper]]] = {
     "hackathons": None,    # BE-30
     "college_tpo": None,   # BE-31
     "startups": None,      # BE-32
+    "instahyre": None,     # BE-70
 }
 
 
@@ -392,3 +393,9 @@ def run_scraper(
     )
     instance = scraper_cls(source_id=key, base_url=base_url)
     return instance.run()
+
+
+# Register implemented source scrapers
+from automation.scrapers.sources.instahyre import InstahyreScraper  # noqa: E402
+
+register_scraper("instahyre", InstahyreScraper)
