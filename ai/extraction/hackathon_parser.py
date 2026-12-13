@@ -84,11 +84,11 @@ _MONTHS = {
     "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
 }
 _MON = (
-    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|"
+    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|(?-i:May|MAY)|june?|july?|"
     r"aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|"
     r"dec(?:ember)?)\b\.?"
 )
-_D = r"\d{1,2}(?:st|nd|rd|th)?(?!\d)"
+_D = r"(?<!\d)\d{1,2}(?:st|nd|rd|th)?(?!\d)"
 _Y = r"20\d{2}(?!\d)"
 _SEP = r"\s*(?:-|to|till|until|through|thru)\s*"
 _DM = r"[\s-]+(?:of\s+)?"          # between a day and its month name
@@ -100,13 +100,14 @@ def _p(pattern: str) -> "re.Pattern[str]":
 
 
 # month-first: "March 28 - April 2, 2026", "March 14, 2026 to March 16, 2026"
+_YP = rf"(?:(?P<yp>{_Y})[\s,]+)?"   # optional leading year: "2026 March 14-16"
 _MF_CROSS = _p(
-    rf"(?P<m1>{_MON})\s+(?P<d1>{_D})(?:[\s,]+(?P<y1>{_Y}))?{_SEP}"
+    rf"{_YP}(?P<m1>{_MON})\s+(?P<d1>{_D})(?:[\s,]+(?P<y1>{_Y}))?{_SEP}"
     rf"(?P<m2>{_MON})\s+(?P<d2>{_D})(?:[\s,]+(?P<y2>{_Y}))?"
 )
 # month-first, same month: "March 14-16, 2026"
 _MF_SAME = _p(
-    rf"(?P<m1>{_MON})\s+(?P<d1>{_D}){_SEP}(?P<d2>{_D})(?:[\s,]+(?P<y2>{_Y}))?"
+    rf"{_YP}(?P<m1>{_MON})\s+(?P<d1>{_D}){_SEP}(?P<d2>{_D})(?:[\s,]+(?P<y2>{_Y}))?"
 )
 # day-first: "28 March - 2 April 2026"
 _DF_CROSS = _p(
@@ -119,7 +120,7 @@ _DF_SAME = _p(
     rf"(?:{_YR_AFTER}(?P<y2>{_Y}))?"
 )
 # single dates
-_MF_ONE = _p(rf"(?P<m1>{_MON})\s+(?P<d1>{_D})(?:[\s,]+(?P<y1>{_Y}))?")
+_MF_ONE = _p(rf"{_YP}(?P<m1>{_MON})\s+(?P<d1>{_D})(?:[\s,]+(?P<y1>{_Y}))?")
 _DF_ONE = _p(rf"(?P<d1>{_D}){_DM}(?P<m1>{_MON})(?:{_YR_AFTER}(?P<y1>{_Y}))?")
 _ISO = _p(r"(?<![\d-])(?P<y1>20\d{2})-(?P<m1>\d{2})-(?P<d1>\d{2})(?!\d)")
 _NUMERIC = _p(
@@ -177,6 +178,8 @@ def _resolve_dates(groups: Dict[str, Optional[str]], is_range: bool,
     """Turn the matched pieces into (start, end) dates, working out missing years."""
     m1, d1 = _month(groups.get("m1")), _num(groups.get("d1"))
     y1, y2 = _num(groups.get("y1")), _num(groups.get("y2"))
+    if y1 is None and y2 is None:
+        y1 = _num(groups.get("yp"))
     m2 = _month(groups.get("m2")) or m1
     d2 = _num(groups.get("d2")) or d1
     if m1 is None or d1 is None or m2 is None or d2 is None:
@@ -320,6 +323,13 @@ def _extract_dates(text: str, ref: date) -> Dict[str, Optional[date]]:
         ev_start, ev_end = plain, plain
     else:
         ev_start = ev_end = None
+    first_day = start or ev_start
+    if deadline and first_day and deadline > first_day:
+        # a registration deadline cannot come after the event starts: the year
+        # was probably guessed too late (e.g. "closes 10 March" next to "14 March 2026")
+        earlier = _safe_date(deadline.year - 1, deadline.month, deadline.day)
+        if earlier is not None and earlier <= first_day:
+            deadline = earlier
     return {
         "start": start or ev_start,
         "end": end or (ev_end if start is None else None),
@@ -353,9 +363,22 @@ _CITY_ALIASES = {
 _CITY_RE = _p(
     r"\b(?:" + "|".join(re.escape(c) for c in sorted(_CITIES, key=len, reverse=True)) + r")\b"
 )
+_ONLINE_STRONG = _p(
+    r"\b(?:online|virtual(?:ly)?|fully remote|100% remote|entirely remote|"
+    r"remote (?:hackathon|event|participation|only)|from home)\b"
+)
+_ONLINE_WEAK = _p(
+    r"\b(?:remote(?:ly)?|zoom|google meet|(?:ms|microsoft) teams|discord|webinar)\b"
+)
 _ONLINE_WORDS = _p(
     r"\b(?:online|virtual(?:ly)?|remote(?:ly)?|from home|zoom|google meet|"
     r"(?:ms|microsoft) teams|discord|webinar)\b"
+)
+# "register online", "online registration", "online mentors" say nothing about the venue
+_ONLINE_NOISE = _p(
+    r"\b(?:regist\w*|appl\w*|submit\w*|submission|sign[- ]?up|enrol\w*)\W+(?:\w+\W+){0,3}?online\b|"
+    r"\bonline\s+(?:regist\w*|appl\w*|form|portal|submission|platform|mentor\w*|"
+    r"quiz|test|round|rounds|judging|resources|community|payment)\b"
 )
 _OFFLINE_WORDS = _p(
     r"\b(?:offline|in[- ]person|on[- ]?site|on[- ]?campus|physical(?:ly)?|hybrid)\b"
@@ -407,8 +430,15 @@ def _extract_location(text: str) -> Optional[str]:
         found = _location_from_value(m.group("value"))
         if found:
             return found
-    if _ONLINE_WORDS.search(text) and not _OFFLINE_WORDS.search(text):
-        return ONLINE
+    stripped = _ONLINE_NOISE.sub(" ", text)
+    if not _OFFLINE_WORDS.search(text):
+        if _ONLINE_STRONG.search(stripped):
+            return ONLINE
+        # "Discord", "Zoom" or "remote mentors" alone do not beat a named city
+        city = _best_city(text)
+        if city is None and _ONLINE_WEAK.search(stripped):
+            return ONLINE
+        return city
     return _best_city(text)
 
 
@@ -495,8 +525,8 @@ def _ai_location(value: Any, text: str) -> Optional[str]:
     if not loc or len(loc) > MAX_LOCATION_CHARS:
         return None
     if loc.lower() in ("online", "virtual", "remote"):
-        return ONLINE if _ONLINE_WORDS.search(text) else None
-    if loc.lower() in text.lower():
+        return ONLINE if _ONLINE_WORDS.search(_ONLINE_NOISE.sub(" ", text)) else None
+    if re.search(rf"\b{re.escape(loc)}\b", text, re.IGNORECASE):
         return _canonical_city(loc)
     known = {c for _, c, _ in _city_matches(text)}
     return _canonical_city(loc) if _canonical_city(loc) in known else None

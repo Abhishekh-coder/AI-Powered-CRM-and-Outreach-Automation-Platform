@@ -196,6 +196,53 @@ def test_hybrid_event_with_city_is_in_person():
     assert info.event_location == "Chennai"
 
 
+# --- regression tests for bugs found in review ------------------------------
+@pytest.mark.parametrize("text", [
+    "Hackathon at Pune on March 14, 2026. Register online at our website.",
+    "Hackathon in Pune, March 14-16, 2026. Join our Discord for updates.",
+    "Held in Pune, March 14-16, 2026. Remote mentors will guide teams.",
+    "Hackathon in Pune, March 14, 2026. Online registration is open.",
+])
+def test_online_registration_or_chat_links_do_not_make_an_in_person_event_online(text):
+    assert parse_hackathon(text, reference_date=REF).event_location == "Pune"
+
+
+@pytest.mark.parametrize("text", [
+    "Online hackathon. Register online by 5 March 2026. Event: 14-16 March 2026",
+    "Hackathon via Zoom, 14 March 2026",
+])
+def test_genuinely_online_events_still_detected(text):
+    assert parse_hackathon(text, reference_date=REF).event_location == "Online"
+
+
+def test_year_digits_are_not_read_as_a_day():
+    info = parse_hackathon("Hackathon in Pune. Dates: 2026 March 14-16", reference_date=REF)
+    assert (info.event_start_date, info.event_end_date) == ("2026-03-14", "2026-03-16")
+
+
+def test_lowercase_may_is_a_word_not_a_month():
+    info = parse_hackathon("Mumbai hackathon. Teams may 10 members join; March 14, 2026",
+                           reference_date=REF)
+    assert info.event_start_date == "2026-03-14"
+    assert parse_hackathon("Mumbai, May 10, 2027", reference_date=REF
+                           ).event_start_date == "2027-05-10"
+
+
+def test_deadline_without_a_year_is_not_dated_after_the_event():
+    info = parse_hackathon(
+        "Pune, 14 March 2026 (Saturday). Registration closes 10 March (Tuesday)",
+        reference_date=REF)
+    assert info.event_start_date == "2026-03-14"
+    assert info.registration_deadline == "2026-03-10"
+
+
+def test_ai_location_must_match_a_whole_word():
+    text = "Our goal is three days of building, starting the fourteenth of March, 2026."
+    out = {**AI_OK, "event_location": "Goa"}
+    assert parse_hackathon(text, use_ai=True, client=StubClient(out),
+                           reference_date=REF).event_location is None
+
+
 # --- confidence and bad input ----------------------------------------------
 def test_confidence_reaches_threshold_only_with_location_and_start_date():
     both = parse_hackathon("Pune, March 14, 2026", reference_date=REF)
