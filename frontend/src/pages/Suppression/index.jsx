@@ -1,3 +1,4 @@
+import { Modal } from '../../components/ui/Modal'
 import { useEffect, useMemo, useState } from 'react'
 import { apiClient } from '../../api/client'
 import { FALLBACK_SUPPRESSION_LIST } from '../../api/approvals'
@@ -56,25 +57,7 @@ const plainBtn = {
   fontSize: '13px',
   cursor: 'pointer'
 }
-const overlay = {
-  position: 'fixed',
-  inset: 0,
-  backgroundColor: 'rgba(0,0,0,0.45)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  zIndex: 1000
-}
-const modal = {
-  backgroundColor: '#ffffff',
-  borderRadius: 'var(--radius-md)',
-  padding: '24px',
-  width: '420px',
-  maxWidth: '90vw',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '12px'
-}
+const formStyle = { display: 'flex', flexDirection: 'column', gap: '12px' }
 const errorText = { color: '#dc2626', fontSize: '13px', margin: 0 }
 
 export default function SuppressionPage({ currentUser }) {
@@ -278,10 +261,8 @@ export default function SuppressionPage({ currentUser }) {
         )}
       </div>
 
-      {showAdd && (
-        <div style={overlay} role="dialog" aria-modal="true">
-          <form style={modal} onSubmit={handleAdd}>
-            <h3 style={{ margin: 0 }}>Add Suppression Entry</h3>
+      <Modal isOpen={showAdd} onClose={closeAdd} title="Add Suppression Entry">
+  <form style={formStyle} onSubmit={handleAdd}>
             <label>
               Value
               <input
@@ -328,14 +309,15 @@ export default function SuppressionPage({ currentUser }) {
                 {saving ? 'Saving...' : 'Add'}
               </button>
             </div>
-          </form>
-        </div>
-      )}
+            </form>
+</Modal>
 
-      {target && isAdmin && (
-        <div style={overlay} role="dialog" aria-modal="true">
-          <form style={modal} onSubmit={handleRemove}>
-            <h3 style={{ margin: 0 }}>Remove {target.value}?</h3>
+      <Modal
+  isOpen={Boolean(target) && isAdmin}
+  onClose={closeRemove}
+  title={target ? `Remove ${target.value}?` : 'Remove entry'}
+>
+  <form style={formStyle} onSubmit={handleRemove}>
             <label>
               Explanation (required)
               <textarea
@@ -354,9 +336,8 @@ export default function SuppressionPage({ currentUser }) {
                 {saving ? 'Removing...' : 'Confirm removal'}
               </button>
             </div>
-          </form>
-        </div>
-      )}
-    </div>
+              </form>
+</Modal>
+</div>
   )
 }
