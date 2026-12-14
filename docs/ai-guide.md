@@ -423,3 +423,33 @@ else:
 ```
 
 Tests: `pytest ai/evals/test_selector_suggester.py` (5 broken HTML snippets plus retry, failure and safety cases).
+
+---
+
+## 12. Hackathon Date & Location Extractor (AI-23)
+
+`ai/extraction/hackathon_parser.py` turns the raw text of a scraped hackathon page into structured fields: `event_location` (a city or `"Online"`), `event_start_date`, `event_end_date` and `registration_deadline`, all ISO-8601 (`YYYY-MM-DD`). It does not scrape pages (BE-30 does that).
+
+```python
+from ai.extraction.hackathon_parser import parse_hackathon
+
+info = parse_hackathon("HackFest, Pune. March 14-16, 2026. Register by March 5, 2026.")
+info.event_location      # "Pune"
+info.event_start_date    # "2026-03-14"
+info.event_end_date      # "2026-03-16"
+info.registration_deadline  # "2026-03-05"
+info.to_dict()           # plain dict for JSON / DB
+```
+
+- **Rules first, AI second (same pattern as AI-05).** Regex rules handle month-first and day-first dates, ranges (`14-16 March`, `28 Mar - 2 Apr`, `Dec 30 - Jan 2`), ISO and numeric day-first dates, and a built-in city list. The AI fallback is **off by default**: pass `use_ai=True` and a `client` (for example `GeminiClient()`). It runs only when rule confidence is below 0.6.
+- **Confidence:** location and start date are worth 0.4 each, end date and deadline 0.1 each. Rules reach 0.6 only when both location and start date are found.
+- **Rules always win.** The AI only fills fields the rules left empty. Its output is validated: strict ISO dates in a plausible year range, end not before start, and a location that actually appears in the text (`"Online"` only if the text says so).
+- **Right date for the right field.** "Registration opens", "submission" and "results" dates are ignored. A date counts as the registration deadline only with a deadline cue ("register by", "last date", "closes") or as the end of a registration range.
+- **Years:** a date with no year uses `reference_date` (default today). A date that would be more than 30 days in the past is moved to next year.
+- **Online vs in-person:** an explicit `Location:` or `Venue:` label wins. Otherwise `"Online"` is returned only if online words appear and in-person or hybrid words do not. City names inside institute names such as "IIT Bombay" do not make an online event in-person. Phrases like "register online" and passing mentions of Discord, Zoom or "remote mentors" do not make an in-person event online.
+- **Never raises** on empty, non-text or garbage input (returns empty fields and confidence 0). Error text is never copied into results.
+- **Untrusted input:** text sent to the AI is wrapped with `wrap_scraped_data(..., "HACKATHON_TEXT")`, checked with `inspect_for_injection` (flagged text skips the AI and adds a warning) and capped at 8,000 characters.
+- **Mock mode:** `GeminiClient` mock mode returns an unrelated draft with none of the expected keys, so it is ignored. Use a stub client in tests.
+- **Dependencies:** standard library only. `python-dateutil` is not in `backend/requirements.txt`, so it is not used.
+
+Tests: `pytest ai/evals/test_hackathon_parser.py` (online, in-person and multi-day formats, deadline handling, year inference, bad input, and the AI fallback with a stub client).

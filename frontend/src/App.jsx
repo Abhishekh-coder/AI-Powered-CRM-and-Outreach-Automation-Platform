@@ -15,6 +15,7 @@ import KitchenSinkPage from './pages/_Kitchen/index'
 import ApprovalPage from './pages/CampaignManager/Approval'
 import History from './pages/EnrichmentQueue/History'
 import SourcesPage from './pages/Admin/Sources'
+import SuppressionPage from './pages/Suppression/index'
 import { can } from './utils/roles'
 
 import Outcomes from './pages/CampaignManager/Outcomes'
@@ -217,11 +218,7 @@ export default function App() {
             path="/suppression"
             element={
               currentUser ? (
-                <PlaceholderPage
-                  title="Suppression & Do-Not-Contact List (FE-26)"
-                  description="Manage unsubscribed emails and opt-out domains to preserve sender reputation."
-                  roleRequirement="campaign_manager, admin"
-                />
+                <SuppressionPage currentUser={currentUser} />
               ) : (
                 <Navigate to="/login" replace />
               )
